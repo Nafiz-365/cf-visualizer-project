@@ -103,7 +103,12 @@ export class GeminiService {
                 if (response.status === 429) {
                     throw new Error("QUOTA_EXCEEDED");
                 }
-                throw new Error(`Server returned ${response.status}`);
+                let detail = `Server returned ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.error) detail += `: ${errBody.error}`;
+                } catch {}
+                throw new Error(detail);
             }
 
             const data = await response.json();
@@ -154,7 +159,12 @@ export class GeminiService {
                 if (response.status === 429) {
                     throw new Error("QUOTA_EXCEEDED");
                 }
-                throw new Error(`Server returned ${response.status}`);
+                let detail = `Server returned ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.error) detail += `: ${errBody.error}`;
+                } catch {}
+                throw new Error(detail);
             }
 
             const data = await response.json();
@@ -175,7 +185,8 @@ export class GeminiService {
         { role: "user" | "assistant"; content: string; created_at: string }[]
     > {
         try {
-            const res = await fetch(`/api/chat/${handle}`);
+            const res = await fetch(`/api/chat/${encodeURIComponent(handle)}`);
+            if (!res.ok) return [];
             const data = await res.json();
             if (data.success) return data.messages;
         } catch (e) {
@@ -190,7 +201,7 @@ export class GeminiService {
         content: string,
     ): Promise<void> {
         try {
-            await fetch(`/api/chat/${handle}`, {
+            await fetch(`/api/chat/${encodeURIComponent(handle)}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ role, content }),
@@ -202,7 +213,9 @@ export class GeminiService {
 
     static async clearChatHistory(handle: string): Promise<void> {
         try {
-            await fetch(`/api/chat/${handle}`, { method: "DELETE" });
+            await fetch(`/api/chat/${encodeURIComponent(handle)}`, {
+                method: "DELETE",
+            });
         } catch (e) {
             console.error("Failed to clear chat history", e);
         }

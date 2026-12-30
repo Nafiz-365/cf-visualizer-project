@@ -9,7 +9,18 @@ import cookieParser from "cookie-parser";
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET || "super-secret-codeforces-key-12345";
+if (!process.env.JWT_SECRET && (process.env.NODE_ENV === "production" || process.env.VERCEL)) {
+    console.error("[SECURITY WARNING] JWT_SECRET is not set in production! Set a strong JWT_SECRET environment variable.");
+}
 const geminiKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
+const SITE_URL = process.env.SITE_URL || "https://cf-visualizer-project.vercel.app";
+const IS_PROD = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+const AUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: "lax" as const,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+};
 
 // ─── AI helpers ───────────────────────────────────────────────────────────────
 function getAIProvider(key?: string) {
@@ -185,7 +196,33 @@ app.get("/api/codeforces/:method", async (req, res) => {
 const aiCache = new Map<string, { data: any; timestamp: number }>();
 const AI_CACHE_TTL = 1000 * 60 * 60;
 
+// Lightweight per-IP rate limiter (20 requests / minute)
+const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+const AI_RATE_LIMIT_MAX = 20;
+const aiRateLimitMap = new Map<string, number[]>();
+
+function isAiRateLimited(ip: string): boolean {
+    const now = Date.now();
+    const recent = (aiRateLimitMap.get(ip) || []).filter((ts) => now - ts < AI_RATE_LIMIT_WINDOW_MS);
+    if (recent.length >= AI_RATE_LIMIT_MAX) {
+        aiRateLimitMap.set(ip, recent);
+        return true;
+    }
+    recent.push(now);
+    aiRateLimitMap.set(ip, recent);
+    if (aiRateLimitMap.size > 1000) {
+        const oldestKey = aiRateLimitMap.keys().next().value;
+        if (oldestKey !== undefined) aiRateLimitMap.delete(oldestKey);
+    }
+    return false;
+}
+
 app.post("/api/ai/generate", async (req, res) => {
+    const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+    if (isAiRateLimited(clientIp)) {
+        return res.status(429).json({ error: "Rate limit exceeded. Please wait a minute before trying again.", retryAfter: 60 });
+    }
+
     const keyError = getGeminiApiKeyError(geminiKey);
     if (keyError) return res.status(500).json({ error: keyError });
 
@@ -206,7 +243,7 @@ app.post("/api/ai/generate", async (req, res) => {
             const response = await axios.post("https://openrouter.ai/api/v1/chat/completions", {
                 model, messages: [{ role: "user", content: prompt }], temperature: 0.8, max_tokens: 1800,
             }, {
-                headers: { Authorization: `Bearer ${geminiKey}`, "Content-Type": "application/json", "HTTP-Referer": "https://cf-visualizer-project.vercel.app", "X-Title": "CF Visualizer" },
+                headers: { Authorization: `Bearer ${geminiKey}`, "Content-Type": "application/json", "HTTP-Referer": SITE_URL, "X-Title": "CF Visualizer" },
                 timeout: 120000,
             });
             text = extractAIText(response.data?.choices?.[0]?.message?.content ?? "");
@@ -253,7 +290,7 @@ app.post("/api/auth/register", async (req, res) => {
         const hash = await bcrypt.hash(password, 10);
         await db.run("INSERT INTO users (handle, password_hash) VALUES (?, ?)", [handle, hash]);
         const token = generateToken(handle);
-        res.cookie("token", token, { httpOnly: true, secure: true, sameSite: "none", maxAge: 7 * 24 * 60 * 60 * 1000 });
+        res.cookie("token", token, AUTH_COOKIE_OPTIONS);
         res.json({ success: true, message: "Registration successful", handle });
     } catch (error) { console.error("Register error:", error); res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
@@ -268,17 +305,18 @@ app.post("/api/auth/login", async (req, res) => {
         const isValid = await bcrypt.compare(password, user.password_hash as string);
         if (!isValid) return res.status(401).json({ success: false, error: "Invalid handle or password" });
         const token = generateToken(handle);
-        res.cookie("token", token, { httpOnly: true, secure: true, sameSite: "none", maxAge: 7 * 24 * 60 * 60 * 1000 });
+        res.cookie("token", token, AUTH_COOKIE_OPTIONS);
         res.json({ success: true, message: "Login successful", handle });
     } catch (error) { console.error("Login error:", error); res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
 
 app.get("/api/auth/me", verifyToken, (req, res) => res.json({ success: true, handle: (req as any).userHandle }));
-app.post("/api/auth/logout", (req, res) => { res.clearCookie("token", { secure: true, sameSite: "none" }); res.json({ success: true }); });
+app.post("/api/auth/logout", (req, res) => { res.clearCookie("token", { httpOnly: true, secure: IS_PROD, sameSite: "lax" }); res.json({ success: true }); });
 
 // ─── Friends ──────────────────────────────────────────────────────────────────
 app.get("/api/friends/:handle", async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const friends = await db.all("SELECT friend_handle FROM friends WHERE user_handle = ? ORDER BY created_at DESC", [req.params.handle]);
         res.json({ success: true, friends: friends.map((f: any) => f.friend_handle) });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
@@ -300,7 +338,10 @@ app.post("/api/friends/:handle", verifyToken, async (req, res) => {
 
 app.delete("/api/friends/:handle/:friend", verifyToken, async (req, res) => {
     try {
-        await db.run("DELETE FROM friends WHERE user_handle = ? AND friend_handle = ?", [req.params.handle, req.params.friend]);
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
+        const handle = req.params.handle;
+        if (handle.toLowerCase() !== (req as any).userHandle.toLowerCase()) return res.status(403).json({ success: false, error: "Forbidden" });
+        await db.run("DELETE FROM friends WHERE user_handle = ? AND friend_handle = ?", [handle, req.params.friend]);
         res.json({ success: true });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
@@ -308,6 +349,7 @@ app.delete("/api/friends/:handle/:friend", verifyToken, async (req, res) => {
 // ─── Bookmarks ────────────────────────────────────────────────────────────────
 app.get("/api/bookmarks", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const bookmarks = await db.all("SELECT * FROM bookmarks WHERE user_handle = ? ORDER BY created_at DESC", [(req as any).userHandle]);
         res.json({ success: true, bookmarks });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
@@ -315,6 +357,7 @@ app.get("/api/bookmarks", verifyToken, async (req, res) => {
 
 app.post("/api/bookmarks", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const { problemId, problemName } = req.body;
         if (!problemId || !problemName) return res.status(400).json({ success: false, error: "Problem ID and Name required" });
         await db.run("INSERT OR IGNORE INTO bookmarks (user_handle, problem_id, problem_name) VALUES (?, ?, ?)", [(req as any).userHandle, problemId, problemName]);
@@ -324,6 +367,7 @@ app.post("/api/bookmarks", verifyToken, async (req, res) => {
 
 app.delete("/api/bookmarks/:problemId", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const handle = (req as any).userHandle;
         await db.run("DELETE FROM bookmarks WHERE user_handle = ? AND problem_id = ?", [handle, req.params.problemId]);
         await db.run("DELETE FROM notes WHERE user_handle = ? AND problem_id = ?", [handle, req.params.problemId]);
@@ -334,6 +378,7 @@ app.delete("/api/bookmarks/:problemId", verifyToken, async (req, res) => {
 // ─── Notes ────────────────────────────────────────────────────────────────────
 app.get("/api/notes", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const notes = await db.all("SELECT * FROM notes WHERE user_handle = ?", [(req as any).userHandle]);
         res.json({ success: true, notes });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
@@ -341,6 +386,7 @@ app.get("/api/notes", verifyToken, async (req, res) => {
 
 app.post("/api/notes", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
         const { problemId, note } = req.body;
         if (!problemId || note === undefined) return res.status(400).json({ success: false, error: "Problem ID and note required" });
         await db.run("INSERT INTO notes (user_handle, problem_id, note) VALUES (?, ?, ?) ON CONFLICT(user_handle, problem_id) DO UPDATE SET note=excluded.note", [(req as any).userHandle, problemId, note]);
@@ -348,26 +394,35 @@ app.post("/api/notes", verifyToken, async (req, res) => {
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
 
-// ─── Chat History ─────────────────────────────────────────────────────────────
-app.get("/api/chat/:handle", async (req, res) => {
+// ─── Chat History (protected — owner only) ────────────────────────────────────
+app.get("/api/chat/:handle", verifyToken, async (req, res) => {
     try {
-        const messages = await db.all("SELECT role, content FROM chat_history WHERE handle = ? ORDER BY id ASC", [req.params.handle]);
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
+        const handle = req.params.handle;
+        if (handle.toLowerCase() !== (req as any).userHandle.toLowerCase()) return res.status(403).json({ success: false, error: "Forbidden" });
+        const messages = await db.all("SELECT role, content, created_at FROM chat_history WHERE handle = ? ORDER BY id ASC", [handle]);
         res.json({ success: true, messages });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
 
-app.post("/api/chat/:handle", async (req, res) => {
+app.post("/api/chat/:handle", verifyToken, async (req, res) => {
     try {
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
+        const handle = req.params.handle;
+        if (handle.toLowerCase() !== (req as any).userHandle.toLowerCase()) return res.status(403).json({ success: false, error: "Forbidden" });
         const { role, content } = req.body;
         if (!role || !content) return res.status(400).json({ success: false, error: "Role and content required" });
-        await db.run("INSERT INTO chat_history (handle, role, content) VALUES (?, ?, ?)", [req.params.handle, role, content]);
+        await db.run("INSERT INTO chat_history (handle, role, content) VALUES (?, ?, ?)", [handle, role, content]);
         res.json({ success: true });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });
 
-app.delete("/api/chat/:handle", async (req, res) => {
+app.delete("/api/chat/:handle", verifyToken, async (req, res) => {
     try {
-        await db.run("DELETE FROM chat_history WHERE handle = ?", [req.params.handle]);
+        if (!dbClient) return res.status(500).json({ success: false, error: "Database not configured" });
+        const handle = req.params.handle;
+        if (handle.toLowerCase() !== (req as any).userHandle.toLowerCase()) return res.status(403).json({ success: false, error: "Forbidden" });
+        await db.run("DELETE FROM chat_history WHERE handle = ?", [handle]);
         res.json({ success: true });
     } catch { res.status(500).json({ success: false, error: "Internal Server Error" }); }
 });

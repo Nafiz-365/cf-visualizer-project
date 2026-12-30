@@ -13,12 +13,31 @@ import {
     getGeminiApiKeyError,
 } from "./src/lib/geminiConfig.js";
 
+dotenv.config();
+
 const JWT_SECRET =
     process.env.JWT_SECRET || "super-secret-codeforces-key-12345";
 
-dotenv.config();
+if (
+    !process.env.JWT_SECRET &&
+    (process.env.NODE_ENV === "production" || process.env.VERCEL)
+) {
+    console.error(
+        "[SECURITY WARNING] JWT_SECRET is not set in production! Set a strong JWT_SECRET environment variable.",
+    );
+}
 
 const geminiKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
+const SITE_URL =
+    process.env.SITE_URL || "https://cf-visualizer-project.vercel.app";
+const IS_PROD =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+const AUTH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: "lax" as const,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+};
 
 // Helper for robust JSON parsing
 
@@ -153,7 +172,17 @@ const app = express();
     app.get("/api/codeforces/:method", async (req, res) => {
         const { method } = req.params;
 
-        const cacheKey = `${method}:${JSON.stringify(req.query)}`;
+        const isRatedList = method === "user.ratedList";
+        const maxUsers = isRatedList ? Number(req.query.max) || 200 : undefined;
+        const countryFilter =
+            isRatedList && req.query.country
+                ? String(req.query.country).toLowerCase()
+                : undefined;
+
+        // Cache raw ratedList once and filter per-request to avoid duplicating ~30 MB
+        const cacheKey = isRatedList
+            ? "user.ratedList:raw"
+            : `${method}:${JSON.stringify(req.query)}`;
 
         // Determine TTL based on method
         let ttl = 1000 * 60 * 2; // Default 2 minutes
@@ -164,10 +193,29 @@ const app = express();
 
         if (method === "user.info") ttl = 1000 * 60 * 10; // 10 minutes
 
+        if (isRatedList) ttl = 1000 * 60 * 20; // 20 minutes
+
+        const httpMaxAge = Math.floor(ttl / 1000);
+        res.setHeader(
+            "Cache-Control",
+            `public, max-age=${httpMaxAge}, stale-while-revalidate=${httpMaxAge * 2}`,
+        );
+
         // Check cache
         const cached = cfCache.get(cacheKey);
 
         if (cached && Date.now() - cached.timestamp < cached.ttl) {
+            if (isRatedList) {
+                let result: any[] = cached.data.result ?? [];
+                if (countryFilter) {
+                    result = result.filter(
+                        (u: any) =>
+                            u.country?.toLowerCase() === countryFilter,
+                    );
+                }
+                result = result.slice(0, maxUsers);
+                return res.json({ status: "OK", result });
+            }
             return res.json(cached.data);
         }
 
@@ -183,10 +231,11 @@ const app = express();
         }
 
         try {
+            const params = isRatedList ? { activeOnly: true } : req.query;
             const response = await axios.get(
                 `https://codeforces.com/api/${method}`,
                 {
-                    params: req.query,
+                    params,
                     timeout: 60000,
                 },
             );
@@ -199,6 +248,18 @@ const app = express();
                     ttl,
                 });
                 evictCache(cfCache);
+            }
+
+            if (isRatedList && response.data.status === "OK") {
+                let result: any[] = response.data.result ?? [];
+                if (countryFilter) {
+                    result = result.filter(
+                        (u: any) =>
+                            u.country?.toLowerCase() === countryFilter,
+                    );
+                }
+                result = result.slice(0, maxUsers);
+                return res.json({ status: "OK", result });
             }
 
             res.json(response.data);
@@ -252,7 +313,41 @@ const app = express();
     const CACHE_TTL = 1000 * 60 * 60; // 1 hour cache
     const MAX_AI_CACHE_SIZE = 200;
 
+    // Lightweight per-IP rate limiter (20 requests / minute)
+    const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+    const AI_RATE_LIMIT_MAX = 20;
+    const aiRateLimitMap = new Map<string, number[]>();
+
+    function isAiRateLimited(ip: string): boolean {
+        const now = Date.now();
+        const recent = (aiRateLimitMap.get(ip) || []).filter(
+            (ts) => now - ts < AI_RATE_LIMIT_WINDOW_MS,
+        );
+        if (recent.length >= AI_RATE_LIMIT_MAX) {
+            aiRateLimitMap.set(ip, recent);
+            return true;
+        }
+        recent.push(now);
+        aiRateLimitMap.set(ip, recent);
+        if (aiRateLimitMap.size > 1000) {
+            const oldestKey = aiRateLimitMap.keys().next().value;
+            if (oldestKey !== undefined) aiRateLimitMap.delete(oldestKey);
+        }
+        return false;
+    }
+
     app.post("/api/ai/generate", async (req, res) => {
+        const clientIp =
+            (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+            req.ip ||
+            "unknown";
+        if (isAiRateLimited(clientIp)) {
+            return res.status(429).json({
+                error: "Rate limit exceeded. Please wait a minute before trying again.",
+                retryAfter: 60,
+            });
+        }
+
         const keyError = getGeminiApiKeyError(geminiKey);
         if (keyError) {
             return res.status(500).json({
@@ -300,7 +395,7 @@ const app = express();
                         headers: {
                             Authorization: `Bearer ${geminiKey}`,
                             "Content-Type": "application/json",
-                            "HTTP-Referer": "https://cf-visualizer.netlify.app",
+                            "HTTP-Referer": SITE_URL,
                             "X-Title": "CF Visualizer",
                         },
                         timeout: 120000,
@@ -369,78 +464,7 @@ const app = express();
         }
     });
 
-    // API route for chat history database
-    app.get("/api/chat/:handle", async (req, res) => {
-        try {
-            if (!db)
-                return res.status(500).json({
-                    success: false,
-                    error: "Database not initialized",
-                });
-            const handle = req.params.handle;
-            const messages = await db.all(
-                "SELECT role, content FROM chat_history WHERE handle = ? ORDER BY id ASC",
-                [handle],
-            );
-            res.json({ success: true, messages });
-        } catch (error) {
-            console.error("Error fetching chat:", error);
-            res.status(500).json({
-                success: false,
-                error: "Internal Server Error",
-            });
-        }
-    });
-
-    app.post("/api/chat/:handle", async (req, res) => {
-        try {
-            if (!db)
-                return res.status(500).json({
-                    success: false,
-                    error: "Database not initialized",
-                });
-            const handle = req.params.handle;
-            const { role, content } = req.body;
-            if (!role || !content)
-                return res.status(400).json({
-                    success: false,
-                    error: "Role and content are required",
-                });
-
-            await db.run(
-                "INSERT INTO chat_history (handle, role, content) VALUES (?, ?, ?)",
-                [handle, role, content],
-            );
-            res.json({ success: true });
-        } catch (error) {
-            console.error("Error saving chat:", error);
-            res.status(500).json({
-                success: false,
-                error: "Internal Server Error",
-            });
-        }
-    });
-
-    app.delete("/api/chat/:handle", async (req, res) => {
-        try {
-            if (!db)
-                return res.status(500).json({
-                    success: false,
-                    error: "Database not initialized",
-                });
-            const handle = req.params.handle;
-            await db.run("DELETE FROM chat_history WHERE handle = ?", [handle]);
-            res.json({ success: true });
-        } catch (error) {
-            console.error("Error clearing chat:", error);
-            res.status(500).json({
-                success: false,
-                error: "Internal Server Error",
-            });
-        }
-    });
-
-    // --- Auth API ---
+    // --- Auth Helpers (defined before protected routes) ---
     const generateToken = (handle: string) => {
         return jwt.sign({ handle }, JWT_SECRET, { expiresIn: "7d" });
     };
@@ -466,9 +490,97 @@ const app = express();
         }
     };
 
+    // API route for chat history database (protected — owner only)
+    app.get("/api/chat/:handle", verifyToken, async (req, res) => {
+        try {
+            if (!dbClient)
+                return res.status(500).json({
+                    success: false,
+                    error: "Database not initialized",
+                });
+            const handle = req.params.handle;
+            const authHandle = (req as any).userHandle;
+            if (handle.toLowerCase() !== authHandle.toLowerCase())
+                return res
+                    .status(403)
+                    .json({ success: false, error: "Forbidden" });
+            const messages = await db.all(
+                "SELECT role, content, created_at FROM chat_history WHERE handle = ? ORDER BY id ASC",
+                [handle],
+            );
+            res.json({ success: true, messages });
+        } catch (error) {
+            console.error("Error fetching chat:", error);
+            res.status(500).json({
+                success: false,
+                error: "Internal Server Error",
+            });
+        }
+    });
+
+    app.post("/api/chat/:handle", verifyToken, async (req, res) => {
+        try {
+            if (!dbClient)
+                return res.status(500).json({
+                    success: false,
+                    error: "Database not initialized",
+                });
+            const handle = req.params.handle;
+            const authHandle = (req as any).userHandle;
+            if (handle.toLowerCase() !== authHandle.toLowerCase())
+                return res
+                    .status(403)
+                    .json({ success: false, error: "Forbidden" });
+            const { role, content } = req.body;
+            if (!role || !content)
+                return res.status(400).json({
+                    success: false,
+                    error: "Role and content are required",
+                });
+
+            await db.run(
+                "INSERT INTO chat_history (handle, role, content) VALUES (?, ?, ?)",
+                [handle, role, content],
+            );
+            res.json({ success: true });
+        } catch (error) {
+            console.error("Error saving chat:", error);
+            res.status(500).json({
+                success: false,
+                error: "Internal Server Error",
+            });
+        }
+    });
+
+    app.delete("/api/chat/:handle", verifyToken, async (req, res) => {
+        try {
+            if (!dbClient)
+                return res.status(500).json({
+                    success: false,
+                    error: "Database not initialized",
+                });
+            const handle = req.params.handle;
+            const authHandle = (req as any).userHandle;
+            if (handle.toLowerCase() !== authHandle.toLowerCase())
+                return res
+                    .status(403)
+                    .json({ success: false, error: "Forbidden" });
+            await db.run("DELETE FROM chat_history WHERE handle = ?", [handle]);
+            res.json({ success: true });
+        } catch (error) {
+            console.error("Error clearing chat:", error);
+            res.status(500).json({
+                success: false,
+                error: "Internal Server Error",
+            });
+        }
+    });
+
+    // --- Auth API ---
+
     app.post("/api/auth/register", async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -508,11 +620,7 @@ const app = express();
             );
 
             const token = generateToken(handle);
-            res.cookie("token", token, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-            });
+            res.cookie("token", token, AUTH_COOKIE_OPTIONS);
             res.json({
                 success: true,
                 message: "Registration successful",
@@ -529,7 +637,7 @@ const app = express();
 
     app.post("/api/auth/login", async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -559,11 +667,7 @@ const app = express();
                 });
 
             const token = generateToken(handle);
-            res.cookie("token", token, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                maxAge: 7 * 24 * 60 * 60 * 1000,
-            });
+            res.cookie("token", token, AUTH_COOKIE_OPTIONS);
             res.json({ success: true, message: "Login successful", handle });
         } catch (error) {
             console.error("Login error:", error);
@@ -579,14 +683,18 @@ const app = express();
     });
 
     app.post("/api/auth/logout", (req, res) => {
-        res.clearCookie("token");
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: IS_PROD,
+            sameSite: "lax",
+        });
         res.json({ success: true });
     });
 
     // --- Friends API ---
     app.get("/api/friends/:handle", async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -611,7 +719,7 @@ const app = express();
 
     app.post("/api/friends/:handle", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -659,12 +767,17 @@ const app = express();
         verifyToken,
         async (req, res) => {
             try {
-                if (!db)
+                if (!dbClient)
                     return res.status(500).json({
                         success: false,
                         error: "Database not initialized",
                     });
                 const handle = req.params.handle;
+                const authHandle = (req as any).userHandle;
+                if (handle.toLowerCase() !== authHandle.toLowerCase())
+                    return res
+                        .status(403)
+                        .json({ success: false, error: "Forbidden" });
                 const friend = req.params.friend;
                 await db.run(
                     "DELETE FROM friends WHERE user_handle = ? AND friend_handle = ?",
@@ -684,7 +797,7 @@ const app = express();
     // --- Bookmarks API ---
     app.get("/api/bookmarks", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -706,7 +819,7 @@ const app = express();
 
     app.post("/api/bookmarks", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -735,7 +848,7 @@ const app = express();
 
     app.delete("/api/bookmarks/:problemId", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -763,7 +876,7 @@ const app = express();
     // --- Notes API ---
     app.get("/api/notes", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",
@@ -785,7 +898,7 @@ const app = express();
 
     app.post("/api/notes", verifyToken, async (req, res) => {
         try {
-            if (!db)
+            if (!dbClient)
                 return res.status(500).json({
                     success: false,
                     error: "Database not initialized",

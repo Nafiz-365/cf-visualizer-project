@@ -304,7 +304,9 @@ function AIChatCoachImpl({
                     isFallback,
                 },
             ]);
-            GeminiService.saveChatMessage(user.handle, "assistant", content);
+            if (!isFallback) {
+                GeminiService.saveChatMessage(user.handle, "assistant", content);
+            }
         } catch {
             const fallbackContent = generateFallbackResponse(
                 messageText,
@@ -322,11 +324,6 @@ function AIChatCoachImpl({
                     isFallback: true,
                 },
             ]);
-            GeminiService.saveChatMessage(
-                user.handle,
-                "assistant",
-                fallbackContent,
-            );
         } finally {
             setIsLoading(false);
             setTimeout(() => inputRef.current?.focus(), 100);
