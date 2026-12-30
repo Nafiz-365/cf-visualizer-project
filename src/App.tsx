@@ -6,6 +6,7 @@ import {
     Link,
     useLocation,
 } from "react-router-dom";
+import { motion } from "motion/react";
 import { Users, Search, Sun, Moon, Trophy } from "lucide-react";
 import { cn } from "./lib/utils";
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
@@ -39,8 +40,8 @@ function Navbar() {
     const { theme, toggleTheme } = useTheme();
 
     return (
-        <div className="fixed bottom-6 md:bottom-auto md:top-8 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[calc(100%-2rem)]">
-            <nav className="nav-pill px-2 py-1.5 rounded-full flex items-center gap-1">
+        <div className="fixed bottom-5 md:bottom-auto md:top-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[calc(100%-1.5rem)]">
+            <nav className="nav-pill flex items-center gap-1 p-1.5 rounded-full">
                 <NavLink
                     to="/"
                     active={isActive("/")}
@@ -60,20 +61,18 @@ function Navbar() {
                     label="Compare"
                 />
 
-                <div
-                    className="w-px h-5 mx-1"
-                    style={{ background: "var(--glass-border)" }}
-                />
+                <div className="nav-divider h-4 w-px mx-1 shrink-0" />
 
                 <button
                     onClick={toggleTheme}
-                    className="p-2 md:p-2.5 rounded-full transition-all duration-300 shrink-0 text-(--text-muted) hover:text-(--text-main) hover:bg-[rgba(255,255,255,0.08)] hover:shadow-[0_0_12px_rgba(79,142,247,0.15)]"
+                    className="nav-theme-btn p-2 rounded-full transition-all duration-200 shrink-0 cursor-pointer"
                     aria-label="Toggle theme"
+                    title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
                 >
                     {theme === "light" ? (
-                        <Moon size={14} className="md:w-4 md:h-4" />
+                        <Moon size={15} className="transition-transform duration-300 hover:-rotate-12" />
                     ) : (
-                        <Sun size={14} className="md:w-4 md:h-4" />
+                        <Sun size={15} className="transition-transform duration-300 hover:rotate-45" />
                     )}
                 </button>
             </nav>
@@ -86,17 +85,30 @@ function NavLink({ to, active, icon: Icon, label }: any) {
         <Link
             to={to}
             className={cn(
-                "flex items-center justify-center py-2 px-4 md:py-2 md:px-5 rounded-full",
-                "text-[10px] md:text-xs font-black transition-all duration-300 uppercase tracking-widest",
+                "relative flex items-center justify-center py-2 px-3.5 md:px-4 rounded-full",
+                "text-xs font-medium tracking-wide transition-colors duration-200",
                 active
-                    ? "nav-link-active"
-                    : "text-(--text-muted) hover:text-(--text-main) hover:bg-[rgba(255,255,255,0.08)]",
+                    ? "text-text-app font-semibold"
+                    : "text-muted-app hover:text-text-app",
             )}
         >
-            <Icon size={14} className="shrink-0" />
+            {active && (
+                <motion.span
+                    layoutId="navActiveIndicator"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="nav-active-pill absolute inset-0 rounded-full -z-10"
+                />
+            )}
+            <Icon
+                size={14}
+                className={cn(
+                    "shrink-0 transition-colors",
+                    active && "text-brand-primary",
+                )}
+            />
             <span
                 className={cn(
-                    "overflow-hidden transition-all duration-300 whitespace-nowrap",
+                    "overflow-hidden transition-all duration-200 whitespace-nowrap",
                     active
                         ? "w-auto opacity-100 ml-2 max-w-24"
                         : "w-0 opacity-0 max-w-0 md:w-auto md:opacity-100 md:ml-2 md:max-w-24",
