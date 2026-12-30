@@ -104,68 +104,82 @@ export function UnsolvedProblems({ submissions }: UnsolvedProblemsProps) {
             .slice(0, 10);
     }, [submissions]);
 
-    if (unsolved.length === 0) return null;
-
-    return (
-        <div className="space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
+    if (unsolved.length === 0) {
+        return (
+            <div className="relative z-10 space-y-4">
                 <div className="flex items-center gap-2">
-                    <AlertCircle
-                        size={16}
-                        className="text-red-500 animate-pulse"
-                    />
-                    <h3 className="text-[10px] font-mono font-black text-red-500 uppercase tracking-[0.2em] shadow-red-500/20 drop-shadow-md">
-                        Unsolved Mission Logs
+                    <AlertCircle size={16} className="text-emerald-400" />
+                    <h3 className="text-xs font-bold text-text-app uppercase tracking-[0.16em]">
+                        Unsolved Attempts
                     </h3>
                 </div>
-                <span className="self-start text-[9px] font-bold text-red-500/50 uppercase sm:self-auto">
-                    {unsolved.length} Pending
+                <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 px-4 py-10 text-center">
+                    <p className="text-xs font-medium text-emerald-400">
+                        All attempted problems solved!
+                    </p>
+                    <p className="text-[11px] text-muted-app/65 mt-1">
+                        Nothing pending in your recent submissions.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="relative z-10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/8">
+                <div className="flex items-center gap-2">
+                    <AlertCircle size={16} className="text-rose-400" />
+                    <h3 className="text-xs font-bold text-text-app uppercase tracking-[0.16em]">
+                        Unsolved Attempts
+                    </h3>
+                </div>
+                <span className="rounded-full bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-rose-400 kpi-value">
+                    {unsolved.length} pending
                 </span>
             </div>
 
-            <div className="space-y-2 max-h-64 sm:max-h-100 overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-2.5 max-h-80 sm:max-h-104 overflow-y-auto pr-1 custom-scrollbar">
                 {unsolved.map(({ problem, count }) => (
                     <a
                         key={`${problem.contestId}-${problem.index}`}
                         href={`https://codeforces.com/contest/${problem.contestId}/problem/${problem.index}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block group relative"
+                        className="block group"
                     >
-                        <div className="absolute inset-0 bg-linear-to-r from-red-500/0 via-red-500/5 to-red-500/0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-3 rounded-2xl bg-white/2 hover:bg-red-500/5 border border-white/5 hover:border-red-500/30 transition-all duration-500 group-hover:shadow-[0_0_15px_rgba(239,68,68,0.15)] relative overflow-hidden z-10">
-                            <div className="flex-1 min-w-0">
-                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
-                                    <span className="text-[10px] font-black text-brand-secondary uppercase">
+                        <div className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white/3 hover:bg-rose-500/6 border border-white/8 hover:border-rose-500/30 transition-all duration-200">
+                            <div className="flex-1 min-w-0 space-y-1.5">
+                                <div className="flex items-baseline gap-2 min-w-0">
+                                    <span className="text-[11px] font-mono font-bold text-brand-primary shrink-0">
                                         {problem.index}
                                     </span>
-                                    <h4 className="text-[11px] font-bold text-text-app wrap-break-word whitespace-normal group-hover:text-brand-secondary transition-colors">
+                                    <h4 className="text-[13px] font-semibold text-text-app wrap-break-word whitespace-normal leading-snug group-hover:text-rose-300 transition-colors min-w-0">
                                         {problem.name}
                                     </h4>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <span className="text-[9px] font-medium text-muted-app/60 font-mono">
-                                        {problem.rating || "UNRATED"} RATING
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[10px] font-mono text-muted-app/80 bg-white/5 border border-white/8 px-1.5 py-0.5 rounded-md kpi-value">
+                                        {problem.rating || "Unrated"}
                                     </span>
-                                    <span className="text-[9px] font-bold text-red-400 uppercase tracking-widest bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
-                                        {count > 1
-                                            ? "Repeated miss"
-                                            : "Single miss"}
+                                    <span className="text-[10px] font-medium text-rose-300 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.5 rounded-md kpi-value">
+                                        {count} {count === 1 ? "attempt" : "attempts"}
                                     </span>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1 shrink-0 pt-0.5">
                                 <button
                                     onClick={(e) => handleBookmark(e, problem)}
                                     className={cn(
-                                        "p-1.5 transition-colors group-hover:scale-110",
+                                        "p-1.5 rounded-lg transition-colors cursor-pointer",
                                         bookmarked.has(
                                             `${problem.contestId}${problem.index}`,
                                         )
-                                            ? "text-brand-primary"
-                                            : "text-muted-app/50 hover:text-brand-secondary",
+                                            ? "text-brand-primary bg-brand-primary/10"
+                                            : "text-muted-app hover:text-rose-300 hover:bg-rose-500/10",
                                     )}
                                     title="Bookmark problem"
+                                    aria-label="Bookmark problem"
                                 >
                                     <Bookmark
                                         size={14}
@@ -179,8 +193,8 @@ export function UnsolvedProblems({ submissions }: UnsolvedProblemsProps) {
                                     />
                                 </button>
                                 <ExternalLink
-                                    size={14}
-                                    className="text-red-400/50 group-hover:text-red-400 transition-colors group-hover:scale-110"
+                                    size={13}
+                                    className="text-muted-app/50 group-hover:text-rose-300 transition-colors"
                                 />
                             </div>
                         </div>
@@ -189,12 +203,10 @@ export function UnsolvedProblems({ submissions }: UnsolvedProblemsProps) {
             </div>
 
             {unsolved.length > 5 && (
-                <div className="pt-2 text-center">
-                    <p className="text-[9px] text-muted-app/60 font-medium italic">
-                        Focus on these unsolved problems to improve your
-                        technical resilience.
-                    </p>
-                </div>
+                <p className="text-[11px] text-muted-app/75 leading-relaxed pt-1">
+                    Upsolving past failed attempts is one of the fastest ways to
+                    close rating gaps.
+                </p>
             )}
 
             <BookmarkNoteModal

@@ -112,23 +112,46 @@ function RecommendationsImpl({
             .slice(0, 5);
     }, [submissions, problemset, currentRating]);
 
-    if (!suggestedProblems.length) return null;
-
-    return (
-        <div className="space-y-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
+    if (!suggestedProblems.length) {
+        return (
+            <div className="relative z-10 space-y-4">
                 <div className="flex items-center gap-2">
                     <Target size={16} className="text-brand-secondary" />
-                    <h3 className="text-[10px] font-mono font-bold text-muted-app uppercase tracking-[0.2em]">
-                        Next Challenges
+                    <h3 className="text-xs font-bold text-text-app uppercase tracking-[0.16em]">
+                        Recommended Problems
                     </h3>
                 </div>
-                <span className="self-start rounded-full bg-brand-secondary/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-brand-secondary sm:self-auto">
-                    High impact
+                <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 px-4 py-10 text-center">
+                    <Sparkles
+                        size={18}
+                        className="mx-auto text-muted-app/50 mb-2"
+                    />
+                    <p className="text-xs font-medium text-muted-app">
+                        No recommendations available right now
+                    </p>
+                    <p className="text-[11px] text-muted-app/65 mt-1">
+                        Problemset data may still be loading from Codeforces.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="relative z-10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/8">
+                <div className="flex items-center gap-2">
+                    <Target size={16} className="text-brand-secondary" />
+                    <h3 className="text-xs font-bold text-text-app uppercase tracking-[0.16em]">
+                        Recommended Problems
+                    </h3>
+                </div>
+                <span className="rounded-full bg-brand-secondary/10 border border-brand-secondary/20 px-2.5 py-0.5 text-[10px] font-semibold text-brand-secondary">
+                    Top picks
                 </span>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
                 {suggestedProblems.map((p, i) => (
                     <a
                         key={`${p.contestId}-${p.index}`}
@@ -137,56 +160,63 @@ function RecommendationsImpl({
                         rel="noopener noreferrer"
                         className="block group"
                     >
-                        <div className="glass p-4 rounded-[1.2rem] border border-white/10 bg-linear-to-br from-white/8 via-transparent to-transparent transition-all duration-500 group-hover:-translate-y-0.5 group-hover:border-brand-secondary/30 group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.12)]">
-                            <div className="flex items-start justify-between mb-2">
-                                <span className="text-[10px] font-black text-brand-secondary uppercase tracking-widest">
-                                    {p.rating} RATED
+                        <div className="p-3.5 rounded-xl border border-white/8 bg-white/3 transition-all duration-200 hover:bg-white/6 hover:border-brand-secondary/35">
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-secondary/10 border border-brand-secondary/20 text-[10px] font-mono font-semibold text-brand-secondary kpi-value">
+                                    {p.rating}
                                 </span>
-                                <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-app/60">
+                                <span className="text-[10px] font-medium text-muted-app/75">
                                     {i === 0
-                                        ? "Best pick"
+                                        ? "Best match"
                                         : i === 1
-                                          ? "Strong next"
-                                          : "Worth it"}
+                                          ? "Next up"
+                                          : "Good practice"}
                                 </span>
                             </div>
-                            <h4 className="text-xs font-bold text-text-app group-hover:text-brand-secondary transition-colors wrap-break-word whitespace-normal">
+                            <h4 className="text-[13px] font-semibold text-text-app group-hover:text-brand-secondary transition-colors wrap-break-word whitespace-normal leading-snug">
                                 {p.name}
                             </h4>
-                            <div className="flex flex-wrap items-center justify-between gap-1 mt-2">
-                                <div className="flex flex-wrap gap-1">
+                            <div className="flex items-center justify-between gap-2 mt-2.5">
+                                <div className="flex flex-wrap gap-1.5 min-w-0">
                                     {p.tags.slice(0, 2).map((tag) => (
                                         <span
                                             key={tag}
-                                            className="text-[8px] font-bold text-muted-app/60 uppercase tracking-tighter"
+                                            className="text-[10px] font-medium text-muted-app/80 bg-white/5 border border-white/8 rounded-md px-1.5 py-0.5"
                                         >
-                                            #{tag}
+                                            {tag}
                                         </span>
                                     ))}
                                 </div>
-                                <button
-                                    onClick={(e) => handleBookmark(e, p)}
-                                    className={cn(
-                                        "p-1.5 rounded-lg transition-colors group-hover:opacity-100 opacity-60",
-                                        bookmarked.has(
-                                            `${p.contestId}${p.index}`,
-                                        )
-                                            ? "text-brand-primary"
-                                            : "text-muted-app hover:text-brand-secondary hover:bg-brand-secondary/10",
-                                    )}
-                                    title="Bookmark problem"
-                                >
-                                    <Bookmark
-                                        size={14}
-                                        fill={
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                        onClick={(e) => handleBookmark(e, p)}
+                                        className={cn(
+                                            "p-1.5 rounded-lg transition-colors cursor-pointer",
                                             bookmarked.has(
                                                 `${p.contestId}${p.index}`,
                                             )
-                                                ? "currentColor"
-                                                : "none"
-                                        }
+                                                ? "text-brand-primary bg-brand-primary/10"
+                                                : "text-muted-app hover:text-brand-secondary hover:bg-brand-secondary/10",
+                                        )}
+                                        title="Bookmark problem"
+                                        aria-label="Bookmark problem"
+                                    >
+                                        <Bookmark
+                                            size={14}
+                                            fill={
+                                                bookmarked.has(
+                                                    `${p.contestId}${p.index}`,
+                                                )
+                                                    ? "currentColor"
+                                                    : "none"
+                                            }
+                                        />
+                                    </button>
+                                    <ExternalLink
+                                        size={13}
+                                        className="text-muted-app/50 group-hover:text-brand-secondary transition-colors"
                                     />
-                                </button>
+                                </div>
                             </div>
                         </div>
                     </a>
@@ -201,16 +231,14 @@ function RecommendationsImpl({
                 problemName={activeBookmark?.name || ""}
             />
 
-            <div className="pt-2">
-                <p className="text-[9px] text-muted-app italic font-medium leading-relaxed">
-                    <Sparkles
-                        size={10}
-                        className="inline mr-1 text-brand-secondary"
-                    />
-                    Picked around your current level so each problem feels
-                    challenging but still reachable.
-                </p>
-            </div>
+            <p className="text-[11px] text-muted-app/75 leading-relaxed pt-1">
+                <Sparkles
+                    size={11}
+                    className="inline mr-1.5 text-brand-secondary"
+                />
+                Selected near your current rating so each problem is challenging
+                yet achievable.
+            </p>
         </div>
     );
 }

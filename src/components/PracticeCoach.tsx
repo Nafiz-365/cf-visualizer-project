@@ -203,27 +203,37 @@ function PracticeCoachImpl({
         }
     }, [user]);
 
+    const completedCount = studyPlan.tasks.filter(
+        (t) => !!completedTasks[t.id],
+    ).length;
+
     return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Rating Forecast / Progression Chart */}
-            <Card className="lg:col-span-8 p-6 space-y-6 bg-bg-app border-white/5 relative overflow-hidden">
-                <div className="absolute inset-0 bg-linear-to-br from-brand-primary/5 to-transparent pointer-events-none" />
-                <div className="flex items-center justify-between pb-4 border-b border-white/10 relative z-10">
-                    <div className="flex items-center gap-2">
-                        <TrendingUp
-                            size={16}
-                            className="text-brand-primary animate-pulse"
-                        />
-                        <h3 className="text-xs uppercase font-black tracking-widest text-text-app">
-                            90-Day Rating Projection
-                        </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-stretch">
+            {/* Rating Forecast Chart */}
+            <Card className="lg:col-span-8 p-4 sm:p-6 flex flex-col justify-between gap-5 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/8 relative z-10">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center shrink-0">
+                            <TrendingUp
+                                size={15}
+                                className="text-brand-primary"
+                            />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-display font-bold text-text-app leading-tight">
+                                90-Day Rating Forecast
+                            </h3>
+                            <p className="text-[11px] text-muted-app/75">
+                                Based on your recent 30-day solve pace
+                            </p>
+                        </div>
                     </div>
-                    <span className="text-[8px] font-mono font-bold text-muted-app uppercase">
-                        Active Solve Velocity
+                    <span className="self-start sm:self-auto text-[10px] font-mono font-semibold text-muted-app bg-white/5 border border-white/10 px-2.5 py-1 rounded-full">
+                        Simulated
                     </span>
                 </div>
 
-                <div className="h-64 relative">
+                <div className="h-56 sm:h-64 md:h-72 min-w-0 w-full relative z-10">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart
                             data={forecastData}
@@ -334,129 +344,125 @@ function PracticeCoachImpl({
                     </ResponsiveContainer>
                 </div>
 
-                <p className="text-[10px] text-muted-app leading-relaxed">
-                    * The rating forecast is simulated dynamically by
-                    aggregating your daily solve count over the last 30 days and
-                    modeling standard Elo shifts in Div 2/3 rounds.
+                <p className="text-[11px] text-muted-app/75 leading-relaxed relative z-10">
+                    Projection models optimistic, base, and conservative paths
+                    from your daily solve count over the past 30 days.
                 </p>
             </Card>
 
-            {/* Weekly Study Plan & Stagnation Diagnostic */}
-            <div className="lg:col-span-4 space-y-6">
-                {/* Stagnation Panel */}
+            {/* Progress Check & Weekly Checklist */}
+            <div className="lg:col-span-4 flex flex-col gap-5 min-w-0">
+                {/* Progress Check */}
                 <Card
                     className={cn(
-                        "p-5 border transition-all duration-300 relative overflow-hidden",
+                        "p-4 sm:p-5 border transition-colors relative overflow-hidden",
                         stagnationAnalysis.isStagnated
-                            ? "bg-red-500/5 border-red-500/20 shadow-[0_0_15px_rgba(239,68,68,0.15)]"
-                            : "bg-emerald-500/5 border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)]",
+                            ? "bg-red-500/5 border-red-500/20"
+                            : "bg-emerald-500/5 border-emerald-500/20",
                     )}
                 >
-                    <div className="absolute inset-0 bg-grid opacity-10 pointer-events-none" />
                     <div className="flex items-start gap-3 relative z-10">
-                        <AlertTriangle
-                            size={18}
+                        <div
                             className={cn(
-                                "mt-0.5 shrink-0",
+                                "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
                                 stagnationAnalysis.isStagnated
-                                    ? "text-red-400"
-                                    : "text-emerald-400",
+                                    ? "bg-red-500/10 border-red-500/20 text-red-400"
+                                    : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
                             )}
-                        />
-                        <div className="space-y-1">
-                            <h4 className="text-[10px] font-black uppercase tracking-widest text-text-app">
-                                Plateau Diagnostic Alert
+                        >
+                            <AlertTriangle size={15} />
+                        </div>
+                        <div className="space-y-1 min-w-0">
+                            <h4 className="text-xs font-bold text-text-app">
+                                Progress Check
                             </h4>
-                            <p className="text-xs text-muted-app leading-normal">
+                            <p className="text-xs text-muted-app leading-relaxed">
                                 {stagnationAnalysis.message}
                             </p>
                             {stagnationAnalysis.isStagnated && (
-                                <div className="pt-3">
-                                    <p className="text-[9px] font-black text-red-400 uppercase tracking-widest mb-1">
-                                        Coach Action Plan:
-                                    </p>
-                                    <p className="text-[10px] text-muted-app italic">
-                                        Avoid mass-solving easy comfort
-                                        problems. Target problems 200+ points
-                                        above your current rating and analyze
-                                        editorial structures after 20 mins.
-                                    </p>
-                                </div>
+                                <p className="pt-2 text-[11px] text-red-300/90 leading-relaxed">
+                                    Try problems 200+ points above your rating
+                                    and read the editorial if stuck after 20
+                                    minutes.
+                                </p>
                             )}
                         </div>
                     </div>
                 </Card>
 
-                {/* Study Plan */}
-                <Card className="p-5 space-y-5 bg-card-app border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
-                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                {/* Weekly Checklist */}
+                <Card className="p-4 sm:p-5 space-y-4 flex-1">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/8 relative z-10">
                         <div className="flex items-center gap-2">
                             <ListTodo
-                                size={14}
+                                size={15}
                                 className="text-brand-primary"
                             />
-                            <h4 className="text-[10px] uppercase tracking-widest font-black text-text-app">
-                                Weekly Training Sprint
+                            <h4 className="text-xs font-bold text-text-app">
+                                Weekly Checklist
                             </h4>
                         </div>
-                        <span className="text-[9px] font-mono font-bold text-brand-primary bg-brand-primary/10 px-2 py-0.5 rounded-full">
-                            Active
+                        <span className="text-[10px] font-mono font-semibold text-brand-primary bg-brand-primary/10 border border-brand-primary/20 px-2 py-0.5 rounded-full kpi-value">
+                            {completedCount}/{studyPlan.tasks.length} done
                         </span>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3 relative z-10">
                         <div>
-                            <p className="text-[9px] uppercase text-muted-app/60 font-black">
-                                Curriculum Focus
+                            <p className="text-[10px] uppercase tracking-wider text-muted-app/75 font-semibold">
+                                Focus Area
                             </p>
-                            <p className="text-xs font-bold text-text-app mt-0.5">
+                            <p className="text-xs font-semibold text-text-app mt-0.5 leading-snug">
                                 {studyPlan.title}
                             </p>
                         </div>
 
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                             {studyPlan.tasks.map((task) => {
                                 const isDone = !!completedTasks[task.id];
                                 return (
-                                    <div
+                                    <button
                                         key={task.id}
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={isDone}
                                         onClick={() => toggleTask(task.id)}
                                         className={cn(
-                                            "p-3 rounded-xl border transition-all cursor-pointer select-none",
+                                            "w-full text-left p-3 rounded-xl border transition-all cursor-pointer",
                                             isDone
-                                                ? "bg-brand-primary/10 border-brand-primary/30 text-brand-primary/60"
-                                                : "bg-white/2 border-white/10 text-text-app hover:bg-white/5 hover:border-brand-primary/30 hover:shadow-[0_0_15px_rgba(79,142,247,0.15)]",
+                                                ? "bg-brand-primary/10 border-brand-primary/25 text-muted-app"
+                                                : "bg-white/3 border-white/8 text-text-app hover:bg-white/6 hover:border-white/15",
                                         )}
                                     >
-                                        <div className="flex items-start gap-3">
+                                        <div className="flex items-start gap-2.5">
                                             <div
                                                 className={cn(
-                                                    "w-4 h-4 rounded-md border flex items-center justify-center mt-0.5 shrink-0 transition-colors",
+                                                    "w-4 h-4 rounded-[5px] border flex items-center justify-center mt-0.5 shrink-0 transition-colors",
                                                     isDone
                                                         ? "bg-brand-primary border-brand-primary text-white"
-                                                        : "border-white/20",
+                                                        : "border-white/25 bg-transparent",
                                                 )}
                                             >
                                                 {isDone && (
-                                                    <CheckCircle2 size={12} />
+                                                    <CheckCircle2 size={11} />
                                                 )}
                                             </div>
-                                            <div>
+                                            <div className="min-w-0">
                                                 <p
                                                     className={cn(
-                                                        "text-xs font-bold",
+                                                        "text-xs font-medium leading-snug",
                                                         isDone &&
-                                                            "line-through",
+                                                            "line-through opacity-75",
                                                     )}
                                                 >
                                                     {task.label}
                                                 </p>
-                                                <p className="text-[9px] text-muted-app mt-0.5">
+                                                <p className="text-[11px] text-muted-app/75 mt-0.5 leading-snug">
                                                     {task.desc}
                                                 </p>
                                             </div>
                                         </div>
-                                    </div>
+                                    </button>
                                 );
                             })}
                         </div>
