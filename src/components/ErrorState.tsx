@@ -28,8 +28,8 @@ export function ErrorState({ message, onRetry, onHome }: ErrorStateProps) {
                             <XCircle size={40} strokeWidth={1.5} />
                         </div>
 
-                        <h2 className="text-3xl font-display font-black text-text-app mb-4 tracking-tighter uppercase italic">
-                            Sync <span className="text-red-500">Failed.</span>
+                        <h2 className="text-3xl font-display font-bold text-text-app mb-4 tracking-tight">
+                            Couldn&apos;t load <span className="text-red-400">data</span>
                         </h2>
 
                         <p className="text-sm font-medium text-muted-app mb-10 leading-relaxed px-4">
@@ -44,7 +44,7 @@ export function ErrorState({ message, onRetry, onHome }: ErrorStateProps) {
                                     variant="primary"
                                     className="w-full h-14 rounded-2xl gap-2 font-black uppercase tracking-widest text-[11px]"
                                 >
-                                    <RefreshCcw size={16} /> Attempt Resync
+                                    <RefreshCcw size={16} /> Try Again
                                 </Button>
                             )}
                             <Button
@@ -52,7 +52,7 @@ export function ErrorState({ message, onRetry, onHome }: ErrorStateProps) {
                                 variant="secondary"
                                 className="w-full h-14 rounded-2xl gap-2 font-black uppercase tracking-widest text-[11px]"
                             >
-                                Return to Command Center
+                                Back to Home
                             </Button>
                         </div>
                     </div>

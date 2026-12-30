@@ -283,10 +283,10 @@ function AiTabImpl({
                             <Card className="p-0 overflow-hidden flex flex-col h-full">
                                 <div className="p-5 md:p-6 border-b border-white/8 bg-linear-to-r from-brand-primary/10 via-transparent to-transparent">
                                     <h3 className="text-lg font-display font-bold text-text-app">
-                                        Intelligence Roadmap
+                                        Growth Roadmap
                                     </h3>
-                                    <p className="text-[10px] font-mono text-muted-app/70 uppercase tracking-[0.18em] mt-1">
-                                        AI-generated growth strategy
+                                    <p className="text-[11px] font-mono text-muted-app/75 mt-1">
+                                        Personalized training plan
                                     </p>
                                 </div>
                                 <div className="p-5 md:p-6 flex-1">
@@ -310,11 +310,10 @@ function AiTabImpl({
                                     </div>
                                     <div>
                                         <h3 className="text-lg font-display font-bold text-text-app">
-                                            Cognitive Weakness Analysis
+                                            Weakness Analysis
                                         </h3>
-                                        <p className="text-[10px] font-mono text-muted-app/70 uppercase tracking-[0.18em]">
-                                            Automated weakness and skill
-                                            diagnostics
+                                        <p className="text-[11px] font-mono text-muted-app/75">
+                                            Topic-by-topic solve rate diagnostics
                                         </p>
                                     </div>
                                 </div>

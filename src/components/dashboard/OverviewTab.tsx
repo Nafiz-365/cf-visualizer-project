@@ -44,8 +44,8 @@ function OverviewTabImpl({
                             <Trophy size={120} />
                         </div>
                         <div className="flex items-center gap-2 mb-4 md:mb-6">
-                            <div className="px-2 py-0.5 rounded bg-brand-primary text-[8px] font-black text-text-app uppercase tracking-widest shadow-lg shadow-brand-primary/20">
-                                Operational Profile
+                            <div className="px-2.5 py-1 rounded-full bg-brand-primary/12 border border-brand-primary/20 text-[10px] font-semibold text-brand-primary uppercase tracking-wider">
+                                Profile Summary
                             </div>
                         </div>
                         <h3 className="text-xl md:text-3xl lg:text-4xl font-display font-black text-text-app mb-3 md:mb-6 leading-tight tracking-tighter">
@@ -327,11 +327,10 @@ function OverviewTabImpl({
                     <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between mb-6 md:mb-10">
                         <div>
                             <h3 className="text-lg md:text-2xl font-display font-bold text-text-app tracking-tight">
-                                Competitive Trajectory
+                                Rating History
                             </h3>
-                            <p className="text-[9px] md:text-[10px] font-mono text-muted-app uppercase tracking-[0.2em] mt-1.5 md:mt-2 opacity-40">
-                                Rating fluctuations across{" "}
-                                {ratingHistory.length} contests
+                            <p className="text-[11px] font-mono text-muted-app/75 mt-1">
+                                Rating changes across {ratingHistory.length} contests
                             </p>
                         </div>
                         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
@@ -353,8 +352,8 @@ function OverviewTabImpl({
                                     size={8}
                                     className="text-brand-primary"
                                 />
-                                <span className="text-[7px] md:text-[8px] font-black text-brand-primary tracking-widest uppercase">
-                                    Live Trace
+                                <span className="text-[10px] font-semibold text-brand-primary tracking-wider uppercase">
+                                    Live Data
                                 </span>
                             </div>
                         </div>
@@ -369,10 +368,10 @@ function OverviewTabImpl({
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6 md:mb-8 relative z-10">
                         <div>
                             <h3 className="text-xl md:text-2xl font-display font-bold text-text-app">
-                                Cognitive Consistency
+                                Solving Activity
                             </h3>
-                            <p className="text-[10px] font-mono text-muted-app uppercase tracking-[0.2em] mt-1.5 opacity-40">
-                                Pick a date and inspect the activity window
+                            <p className="text-[11px] font-mono text-muted-app/75 mt-1">
+                                Pick a date to inspect your daily submissions
                             </p>
                         </div>
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:justify-end">

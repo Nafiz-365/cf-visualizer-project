@@ -127,10 +127,10 @@ export function Leaderboards() {
                         <div className="p-5 md:p-7 border-b border-white/8 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
                             <div>
                                 <h3 className="text-base md:text-lg font-display font-bold text-text-app tracking-tight mb-1">
-                                    Top Rated Entities
+                                    Top Rated Users
                                 </h3>
-                                <p className="text-[10px] uppercase font-mono font-semibold tracking-[0.18em] text-brand-primary/80">
-                                    Global Standings · Updated Daily
+                                <p className="text-[11px] font-mono text-muted-app/80">
+                                    Global standings · Updated daily
                                 </p>
                             </div>
                             <div className="relative group w-full xl:w-auto xl:min-w-64">
@@ -235,7 +235,7 @@ export function Leaderboards() {
                                                                           user.handle
                                                                       }
                                                                   </p>
-                                                                  <p className="text-[8px] md:text-[10px] font-mono text-muted-app uppercase tracking-widest truncate">
+                                                                  <p className="text-[10px] md:text-[11px] font-mono text-muted-app/85 capitalize truncate">
                                                                       {(
                                                                           user.rank ||
                                                                           "Newbie"

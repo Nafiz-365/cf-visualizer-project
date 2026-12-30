@@ -132,9 +132,9 @@ export function Compare() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 md:gap-7">
                 <div className="lg:col-span-1 min-w-0 space-y-5 md:space-y-6">
                     <Card className="bg-linear-to-br from-card-app to-white/1">
-                        <h3 className="text-[10px] text-muted-app uppercase font-black tracking-[0.3em] mb-8 flex items-center gap-2">
+                        <h3 className="text-xs text-muted-app uppercase font-bold tracking-[0.16em] mb-6 flex items-center gap-2">
                             <Users size={14} className="text-brand-primary" />{" "}
-                            Squad Matrix
+                            Compare Handles
                         </h3>
                         <form onSubmit={addHandle} className="space-y-4">
                             <div className="relative group">
@@ -153,7 +153,7 @@ export function Compare() {
                             </div>
                             <Button
                                 type="submit"
-                                className="w-full h-12 rounded-2xl text-[10px] uppercase font-black tracking-widest"
+                                className="w-full h-11 rounded-xl text-xs font-semibold tracking-wide"
                                 disabled={
                                     loading ||
                                     handles.length >= 4 ||
@@ -161,7 +161,7 @@ export function Compare() {
                                 }
                                 isLoading={loading}
                             >
-                                Engage Target
+                                Add Handle
                             </Button>
                             {error && (
                                 <motion.p
@@ -241,8 +241,8 @@ export function Compare() {
                                         size={32}
                                         className="mx-auto mb-4 text-muted-app"
                                     />
-                                    <p className="text-[10px] font-black tracking-[0.3em] uppercase text-muted-app">
-                                        Awaiting Input
+                                    <p className="text-xs font-medium text-muted-app">
+                                        Add a handle to compare
                                     </p>
                                 </div>
                             )}

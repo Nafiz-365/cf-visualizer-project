@@ -672,11 +672,11 @@ export function Dashboard() {
                                         <Trophy size={16} />
                                     </div>
                                     <div>
-                                        <p className="text-[10px] uppercase tracking-[0.3em] text-muted-app font-black">
-                                            Fury Hub
+                                        <p className="text-[10px] uppercase tracking-[0.2em] text-muted-app font-bold">
+                                            CF Visualizer
                                         </p>
                                         <p className="text-xs text-text-app font-semibold leading-tight">
-                                            Quick actions
+                                            Analytics
                                         </p>
                                     </div>
                                 </div>
@@ -751,8 +751,8 @@ export function Dashboard() {
                                 >
                                     <button className="w-full flex items-center gap-3 px-4 py-4 rounded-[1.15rem] bg-white/5 border border-white/10 text-muted-app hover:bg-white/10 hover:text-text-app transition-all text-left shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
                                         <Search size={18} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">
-                                            New Scout
+                                        <span className="text-[11px] font-semibold tracking-wide">
+                                            Search Handle
                                         </span>
                                     </button>
                                 </Link>
@@ -1140,10 +1140,10 @@ export function Dashboard() {
                             <div className="p-5 pt-16 sm:p-10 sm:pt-16 flex-1 overflow-y-auto custom-scrollbar">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 mb-8 sm:mb-10">
                                     <DetailItem
-                                        label="Full Intelligence Name"
+                                        label="Full Name"
                                         value={
                                             `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-                                            "Classified"
+                                            "Not provided"
                                         }
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
@@ -1160,13 +1160,13 @@ export function Dashboard() {
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
                                     <DetailItem
-                                        label="Origin (Country)"
-                                        value={user.country || "Global"}
+                                        label="Country"
+                                        value={user.country || "Not set"}
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
                                     <DetailItem
-                                        label="Field Base (City)"
-                                        value={user.city || "Undisclosed"}
+                                        label="City"
+                                        value={user.city || "Not set"}
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
                                     <DetailItem
@@ -1177,8 +1177,8 @@ export function Dashboard() {
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
                                     <DetailItem
-                                        label="Social Footprint"
-                                        value={`${(user as any).friendOfCount || 0} Followers`}
+                                        label="Followers"
+                                        value={`${(user as any).friendOfCount || 0}`}
                                         isMono
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
@@ -1189,7 +1189,7 @@ export function Dashboard() {
                                         outerClassName="bg-[var(--bg-card)] border border-[var(--glass-border)]"
                                     />
                                     <DetailItem
-                                        label="Member Capacity"
+                                        label="Member Since"
                                         value={format(
                                             new Date(
                                                 user.registrationTimeSeconds *
@@ -1202,8 +1202,8 @@ export function Dashboard() {
                                 </div>
 
                                 <div className="space-y-4 sm:space-y-6">
-                                    <h4 className="text-[10px] font-black text-muted-app uppercase tracking-[0.2em] opacity-40">
-                                        Intelligence Overview
+                                    <h4 className="text-[11px] font-bold text-muted-app uppercase tracking-[0.16em]">
+                                        Profile Details
                                     </h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div
@@ -1437,11 +1437,11 @@ function ShadcnDashboardSidebar({
                     </div>
                     {open && (
                         <div className="min-w-0">
-                            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-app font-bold leading-none">
-                                Fury Hub
+                            <p className="text-[10px] uppercase tracking-[0.18em] text-muted-app font-bold leading-none">
+                                CF Visualizer
                             </p>
                             <p className="text-sm font-display font-semibold text-text-app leading-tight truncate mt-0.5">
-                                Mission Control
+                                Analytics
                             </p>
                         </div>
                     )}
@@ -1499,13 +1499,13 @@ function ShadcnDashboardSidebar({
             <SidebarFooter>
                 <Link to="/">
                     <SidebarMenuButton
-                        tooltip="New Scout"
+                        tooltip="Search Handle"
                         className="bg-brand-primary/8 border border-brand-primary/20 text-brand-primary hover:bg-brand-primary/15 hover:text-brand-primary"
                     >
                         <Search size={15} className="shrink-0" />
                         {open && (
-                            <span className="text-[11px] font-bold uppercase tracking-wider truncate">
-                                New Scout
+                            <span className="text-xs font-semibold truncate">
+                                Search Handle
                             </span>
                         )}
                     </SidebarMenuButton>
