@@ -41,20 +41,20 @@
     --rank-pupil: #4ade80;
     --rank-newbie: #94a3b8;
 
-    /* ── Dark (default) ── */
-    --bg-app: #05060d;
-    --bg-card: rgba(15, 18, 35, 0.7);
-    --bg-card-hover: rgba(20, 24, 48, 0.85);
-    --text-main: #eef2ff;
-    --text-muted: #7b8bb5;
-    --text-subtle: #4a5478;
-    --border-app: rgba(100, 120, 255, 0.08);
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(130, 150, 255, 0.12);
-    --glass-highlight: rgba(255, 255, 255, 0.07);
-    --nav-bg: rgba(8, 10, 28, 0.75);
-    --nav-border: rgba(79, 142, 247, 0.14);
-    --overlay-bg: rgba(0, 0, 0, 0.8);
+    /* ── Dark (default) — Obsidian + Hairline Glass (BoardUI / shadcn inspired) ── */
+    --bg-app: #06070c;
+    --bg-card: rgba(13, 15, 26, 0.72);
+    --bg-card-hover: rgba(18, 21, 36, 0.88);
+    --text-main: #f4f6fb;
+    --text-muted: #8b95b2;
+    --text-subtle: #55607e;
+    --border-app: rgba(255, 255, 255, 0.075);
+    --glass-bg: rgba(255, 255, 255, 0.025);
+    --glass-border: rgba(255, 255, 255, 0.085);
+    --glass-highlight: rgba(255, 255, 255, 0.14);
+    --nav-bg: rgba(10, 12, 22, 0.78);
+    --nav-border: rgba(255, 255, 255, 0.1);
+    --overlay-bg: rgba(4, 5, 10, 0.82);
 
     /* Glow shadows */
     --glow-primary: 0 0 32px rgba(79, 142, 247, 0.22);
@@ -63,12 +63,13 @@
 
     /* Card depth */
     --shadow-card:
-        0 1px 0 0 var(--glass-border), 0 8px 32px -8px rgba(0, 0, 0, 0.55),
-        0 24px 64px -24px rgba(0, 0, 0, 0.35);
+        0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
+        0 10px 30px -12px rgba(0, 0, 0, 0.6),
+        0 24px 60px -28px rgba(0, 0, 0, 0.45);
     --shadow-card-hover:
-        0 1px 0 0 rgba(130, 150, 255, 0.2),
-        0 12px 48px -8px rgba(0, 0, 0, 0.65),
-        0 32px 80px -24px rgba(79, 142, 247, 0.12);
+        0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
+        0 14px 44px -10px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(79, 142, 247, 0.16);
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -569,6 +570,43 @@
         var(--shadow-card-hover),
         0 0 0 1px rgba(79, 142, 247, 0.1),
         inset 0 0 60px -20px rgba(79, 142, 247, 0.12);
+}
+
+/* Cursor-reactive spotlight overlay (React Bits / KokonutUI style) */
+.spotlight-surface {
+    --mx: 50%;
+    --my: 0%;
+}
+
+.spotlight-surface .spotlight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 320ms ease;
+    background: radial-gradient(
+        420px circle at var(--mx) var(--my),
+        rgba(79, 142, 247, 0.11),
+        rgba(157, 110, 245, 0.04) 40%,
+        transparent 70%
+    );
+    z-index: 0;
+}
+
+.spotlight-surface:hover .spotlight-layer {
+    opacity: 1;
+}
+
+.light .spotlight-surface .spotlight-layer {
+    background: radial-gradient(
+        380px circle at var(--mx) var(--my),
+        rgba(79, 142, 247, 0.075),
+        transparent 68%
+    );
+}
+
+.kpi-value {
+    font-variant-numeric: tabular-nums;
 }
 
 /* ================================================================

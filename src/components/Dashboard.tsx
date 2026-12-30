@@ -652,23 +652,23 @@ export function Dashboard() {
             </AnimatePresence>
 
             {/* Modern Sidebar Navigation (Desktop) */}
-            <aside className="hidden md:flex w-20 lg:w-64 border-r border-white/10 glass fixed left-0 top-0 h-screen flex-col z-50 transition-all duration-500 pt-8 backdrop-blur-3xl">
-                <div className="px-4 pb-5 border-b border-white/10 mb-5 flex justify-center lg:justify-start">
+            <aside className="hidden md:flex w-20 lg:w-64 border-r border-white/10 glass fixed left-0 top-0 h-screen flex-col z-50 transition-all duration-300 pt-7 backdrop-blur-3xl">
+                <div className="px-4 pb-5 border-b border-white/8 mb-4 flex justify-center lg:justify-start">
                     <div className="flex items-center gap-0 lg:gap-3">
-                        <div className="w-10 h-10 rounded-3xl bg-brand-primary/10 flex items-center justify-center text-brand-primary shadow-sm shadow-brand-primary/10 shrink-0">
-                            <Trophy size={18} />
+                        <div className="w-9 h-9 rounded-xl bg-linear-to-br from-brand-primary/20 to-brand-secondary/15 border border-white/10 flex items-center justify-center text-brand-primary shrink-0">
+                            <Trophy size={16} />
                         </div>
-                        <div className="hidden lg:block ml-1">
-                            <p className="text-xs uppercase tracking-[0.25em] text-muted-app font-black">
+                        <div className="hidden lg:block">
+                            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-app font-bold">
                                 Fury Hub
                             </p>
-                            <p className="text-sm font-semibold text-text-app leading-tight">
-                                Mission control
+                            <p className="text-sm font-display font-semibold text-text-app leading-tight">
+                                Mission Control
                             </p>
                         </div>
                     </div>
                 </div>
-                <nav className="flex-1 px-3 space-y-2">
+                <nav className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
                     {TABS.map((tab) => {
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.id;
@@ -677,26 +677,33 @@ export function Dashboard() {
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={cn(
-                                    "w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-3 px-2 lg:px-4 py-3 rounded-3xl transition-all duration-300 group relative text-sm",
+                                    "w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-3 px-2.5 lg:px-3.5 py-2.5 rounded-xl transition-all duration-200 group relative text-sm cursor-pointer",
                                     isActive
-                                        ? "bg-brand-primary/10 text-brand-primary shadow-sm shadow-brand-primary/20 ring-1 ring-brand-primary/15"
-                                        : "text-muted-app hover:bg-white/10 hover:text-text-app",
+                                        ? "bg-white/8 text-text-app border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                                        : "text-muted-app border border-transparent hover:bg-white/5 hover:text-text-app",
                                 )}
                             >
                                 <Icon
-                                    size={20}
+                                    size={17}
                                     className={cn(
-                                        "shrink-0 transition-transform duration-500",
-                                        isActive && "scale-110",
+                                        "shrink-0 transition-colors duration-200",
+                                        isActive
+                                            ? "text-brand-primary"
+                                            : "text-muted-app group-hover:text-text-app",
                                     )}
                                 />
-                                <span className="text-[11px] font-bold uppercase tracking-widest hidden lg:block">
+                                <span
+                                    className={cn(
+                                        "text-[12px] tracking-wide hidden lg:block truncate",
+                                        isActive ? "font-semibold" : "font-medium",
+                                    )}
+                                >
                                     {tab.label}
                                 </span>
                                 {isActive && (
                                     <motion.div
                                         layoutId="activeTab"
-                                        className="absolute left-0 w-1 h-6 bg-brand-primary rounded-r-full"
+                                        className="absolute left-0 w-0.5 h-5 bg-brand-primary rounded-r-full shadow-[0_0_8px_rgba(79,142,247,0.7)]"
                                     />
                                 )}
                             </button>
@@ -704,11 +711,11 @@ export function Dashboard() {
                     })}
                 </nav>
 
-                <div className="p-4 mt-auto">
+                <div className="p-3 mt-auto border-t border-white/8">
                     <Link to="/">
-                        <button className="w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-3 px-2 lg:px-4 py-4 rounded-3xl bg-brand-primary/5 border border-brand-primary/10 text-brand-primary hover:bg-brand-primary/10 transition-all text-left">
-                            <Search size={18} className="shrink-0" />
-                            <span className="text-[10px] font-black uppercase tracking-widest hidden lg:block">
+                        <button className="w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-2.5 px-2.5 lg:px-3.5 py-2.5 rounded-xl bg-brand-primary/8 border border-brand-primary/20 text-brand-primary hover:bg-brand-primary/15 transition-all text-left cursor-pointer">
+                            <Search size={15} className="shrink-0" />
+                            <span className="text-[11px] font-bold uppercase tracking-wider hidden lg:block">
                                 New Scout
                             </span>
                         </button>
