@@ -22,26 +22,26 @@ function AiTabImpl({
         <>
             <div className="space-y-6 md:space-y-8">
                 {/* AI Command Center Header */}
-                <div className="rounded-3xl border border-white/10 bg-linear-to-r from-brand-primary/10 via-brand-secondary/5 to-transparent p-6 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-80 h-80 bg-brand-primary/5 rounded-full blur-3xl pointer-events-none" />
+                <div className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-primary/10 via-card-app/70 to-brand-secondary/8 backdrop-blur-2xl p-6 relative overflow-hidden shadow-[0_12px_40px_-18px_rgba(0,0,0,0.65)]">
+                    <div className="absolute -top-24 -right-24 w-72 h-72 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none" />
                     <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
                         <div>
-                            <div className="flex items-center gap-2 mb-2">
-                                <span className="w-2 h-2 rounded-full bg-brand-primary animate-ping" />
-                                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-brand-primary font-black">
-                                    Deepmind Engine Active
+                            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand-primary/20 bg-brand-primary/10 mb-3">
+                                <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
+                                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-brand-primary font-bold">
+                                    AI Engine Active
                                 </span>
                             </div>
-                            <h2 className="text-2xl md:text-3xl font-display font-black text-text-app">
+                            <h2 className="text-2xl md:text-3xl font-display font-bold text-text-app tracking-tight">
                                 AI Command Center
                             </h2>
-                            <p className="text-xs text-muted-app mt-1 leading-relaxed max-w-xl">
+                            <p className="text-xs md:text-sm text-muted-app mt-1.5 leading-relaxed max-w-xl">
                                 Unlock personalized growth strategies,
                                 conversational problem-solving coaching, and
                                 real-time behavioral diagnostics.
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="inline-flex flex-wrap gap-1 p-1 rounded-2xl border border-white/10 bg-white/4 backdrop-blur-md">
                             {[
                                 {
                                     id: "chat",
@@ -68,13 +68,16 @@ function AiTabImpl({
                                             setActiveAiTool(tool.id as any)
                                         }
                                         className={cn(
-                                            "flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all duration-300 border cursor-pointer",
+                                            "relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-[11px] font-semibold tracking-wide transition-all duration-200 cursor-pointer",
                                             isSelected
-                                                ? "bg-brand-primary text-black border-brand-primary shadow-lg shadow-brand-primary/20"
-                                                : "bg-white/5 text-muted-app border-white/5 hover:border-white/10 hover:bg-white/10 hover:text-text-app",
+                                                ? "bg-white/12 text-text-app border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                                                : "text-muted-app border border-transparent hover:text-text-app hover:bg-white/6",
                                         )}
                                     >
-                                        <ToolIcon size={14} />
+                                        <ToolIcon
+                                            size={14}
+                                            className={isSelected ? "text-brand-primary" : ""}
+                                        />
                                         {tool.label}
                                     </button>
                                 );

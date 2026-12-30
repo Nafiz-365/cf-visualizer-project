@@ -31,6 +31,23 @@ import {
 import { format } from "date-fns";
 import { CodeforcesService } from "../services/codeforces";
 import { Button } from "./ui/Button";
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupContent,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarInset,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarRail,
+    SidebarTrigger,
+    useSidebar,
+} from "./ui/Sidebar";
 import { GeminiService, AIInsight } from "../services/geminiService";
 import { cn } from "../lib/utils";
 import { ErrorState } from "./ErrorState";
@@ -523,6 +540,21 @@ export function Dashboard() {
         { id: "social", label: "Social & Share", icon: Users },
     ] as const;
 
+    const TAB_GROUPS = [
+        {
+            label: "Overview",
+            items: TABS.slice(0, 3),
+        },
+        {
+            label: "AI & Growth",
+            items: TABS.slice(3, 6),
+        },
+        {
+            label: "Insights",
+            items: TABS.slice(6),
+        },
+    ] as const;
+
     if (loading) {
         return <DashboardSkeleton handle={handle} />;
     }
@@ -538,7 +570,7 @@ export function Dashboard() {
     }
 
     return (
-        <div className="min-h-screen bg-bg-app flex relative">
+        <SidebarProvider className="bg-bg-app">
             <div className="mesh-background">
                 <div className="w-200 h-200 bg-brand-primary/10 -top-50 -left-50" />
                 <div
@@ -651,88 +683,24 @@ export function Dashboard() {
                 )}
             </AnimatePresence>
 
-            {/* Modern Sidebar Navigation (Desktop) */}
-            <aside className="hidden md:flex w-20 lg:w-64 border-r border-white/10 glass fixed left-0 top-0 h-screen flex-col z-50 transition-all duration-300 pt-7 backdrop-blur-3xl">
-                <div className="px-4 pb-5 border-b border-white/8 mb-4 flex justify-center lg:justify-start">
-                    <div className="flex items-center gap-0 lg:gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-linear-to-br from-brand-primary/20 to-brand-secondary/15 border border-white/10 flex items-center justify-center text-brand-primary shrink-0">
-                            <Trophy size={16} />
-                        </div>
-                        <div className="hidden lg:block">
-                            <p className="text-[10px] uppercase tracking-[0.22em] text-muted-app font-bold">
-                                Fury Hub
-                            </p>
-                            <p className="text-sm font-display font-semibold text-text-app leading-tight">
-                                Mission Control
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <nav className="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar">
-                    {TABS.map((tab) => {
-                        const Icon = tab.icon;
-                        const isActive = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={cn(
-                                    "w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-3 px-2.5 lg:px-3.5 py-2.5 rounded-xl transition-all duration-200 group relative text-sm cursor-pointer",
-                                    isActive
-                                        ? "bg-white/8 text-text-app border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                                        : "text-muted-app border border-transparent hover:bg-white/5 hover:text-text-app",
-                                )}
-                            >
-                                <Icon
-                                    size={17}
-                                    className={cn(
-                                        "shrink-0 transition-colors duration-200",
-                                        isActive
-                                            ? "text-brand-primary"
-                                            : "text-muted-app group-hover:text-text-app",
-                                    )}
-                                />
-                                <span
-                                    className={cn(
-                                        "text-[12px] tracking-wide hidden lg:block truncate",
-                                        isActive ? "font-semibold" : "font-medium",
-                                    )}
-                                >
-                                    {tab.label}
-                                </span>
-                                {isActive && (
-                                    <motion.div
-                                        layoutId="activeTab"
-                                        className="absolute left-0 w-0.5 h-5 bg-brand-primary rounded-r-full shadow-[0_0_8px_rgba(79,142,247,0.7)]"
-                                    />
-                                )}
-                            </button>
-                        );
-                    })}
-                </nav>
-
-                <div className="p-3 mt-auto border-t border-white/8">
-                    <Link to="/">
-                        <button className="w-full flex items-center justify-center lg:justify-start gap-0 lg:gap-2.5 px-2.5 lg:px-3.5 py-2.5 rounded-xl bg-brand-primary/8 border border-brand-primary/20 text-brand-primary hover:bg-brand-primary/15 transition-all text-left cursor-pointer">
-                            <Search size={15} className="shrink-0" />
-                            <span className="text-[11px] font-bold uppercase tracking-wider hidden lg:block">
-                                New Scout
-                            </span>
-                        </button>
-                    </Link>
-                </div>
-            </aside>
+            {/* shadcn/ui Collapsible Sidebar (Desktop) */}
+            <ShadcnDashboardSidebar
+                groups={TAB_GROUPS}
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+            />
 
             {/* Main Content Area */}
-            <main className="flex-1 ml-0 mt-0 md:mt-0 md:ml-20 lg:ml-64 overflow-y-auto custom-scrollbar relative">
-                <header className="sticky top-0 z-40 bg-bg-app/80 backdrop-blur-xl border-b border-white/5 px-3 sm:px-4 md:px-8 py-3 md:py-4">
+            <SidebarInset>
+                <header className="sticky top-0 z-40 bg-bg-app/80 backdrop-blur-xl border-b border-white/8 px-3 sm:px-4 md:px-8 py-3 md:py-4">
                     <div className="flex items-center justify-between gap-2 sm:gap-3 max-w-7xl mx-auto">
-                        <div className="flex items-center gap-3 md:gap-5">
+                        <div className="flex items-center gap-2.5 md:gap-3.5">
+                            <SidebarTrigger />
                             <button
                                 onClick={() =>
                                     setIsMobileMenuOpen(!isMobileMenuOpen)
                                 }
-                                className="md:hidden p-2 rounded-2xl text-muted-app hover:text-text-app hover:bg-white/10 transition-all"
+                                className="md:hidden p-2 rounded-xl text-muted-app hover:text-text-app hover:bg-white/10 transition-all"
                                 aria-label="Open menu"
                             >
                                 <Menu size={20} />
@@ -970,7 +938,7 @@ export function Dashboard() {
                         </motion.div>
                     </AnimatePresence>
                 </div>
-            </main>
+            </SidebarInset>
 
             {/* Detailed Profile Modal */}
             <AnimatePresence>
@@ -1314,6 +1282,117 @@ export function Dashboard() {
                     </div>
                 )}
             </AnimatePresence>
-        </div>
+        </SidebarProvider>
+    );
+}
+
+function ShadcnDashboardSidebar({
+    groups,
+    activeTab,
+    setActiveTab,
+}: {
+    groups: readonly {
+        readonly label: string;
+        readonly items: readonly {
+            readonly id: any;
+            readonly label: string;
+            readonly icon: React.ElementType;
+        }[];
+    }[];
+    activeTab: string;
+    setActiveTab: (tab: any) => void;
+}) {
+    const { open } = useSidebar();
+
+    return (
+        <Sidebar>
+            <SidebarHeader>
+                <div
+                    className={cn(
+                        "flex items-center gap-2.5 px-1",
+                        !open && "justify-center px-0",
+                    )}
+                >
+                    <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white shadow-[0_4px_14px_rgba(79,142,247,0.3)] shrink-0">
+                        <Trophy size={15} />
+                    </div>
+                    {open && (
+                        <div className="min-w-0">
+                            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-app font-bold leading-none">
+                                Fury Hub
+                            </p>
+                            <p className="text-sm font-display font-semibold text-text-app leading-tight truncate mt-0.5">
+                                Mission Control
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </SidebarHeader>
+
+            <SidebarContent>
+                {groups.map((group) => (
+                    <SidebarGroup key={group.label}>
+                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                        <SidebarGroupContent>
+                            <SidebarMenu>
+                                {group.items.map((tab) => {
+                                    const Icon = tab.icon;
+                                    const isActive = activeTab === tab.id;
+                                    return (
+                                        <SidebarMenuItem key={tab.id}>
+                                            <SidebarMenuButton
+                                                isActive={isActive}
+                                                tooltip={tab.label}
+                                                onClick={() =>
+                                                    setActiveTab(tab.id)
+                                                }
+                                            >
+                                                <Icon
+                                                    size={16}
+                                                    className={cn(
+                                                        "shrink-0 transition-colors",
+                                                        isActive
+                                                            ? "text-brand-primary"
+                                                            : "text-muted-app",
+                                                    )}
+                                                />
+                                                {open && (
+                                                    <span className="truncate">
+                                                        {tab.label}
+                                                    </span>
+                                                )}
+                                                {isActive && (
+                                                    <motion.span
+                                                        layoutId="activeSidebarIndicator"
+                                                        className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-brand-primary rounded-r-full shadow-[0_0_8px_rgba(79,142,247,0.75)]"
+                                                    />
+                                                )}
+                                            </SidebarMenuButton>
+                                        </SidebarMenuItem>
+                                    );
+                                })}
+                            </SidebarMenu>
+                        </SidebarGroupContent>
+                    </SidebarGroup>
+                ))}
+            </SidebarContent>
+
+            <SidebarFooter>
+                <Link to="/">
+                    <SidebarMenuButton
+                        tooltip="New Scout"
+                        className="bg-brand-primary/8 border border-brand-primary/20 text-brand-primary hover:bg-brand-primary/15 hover:text-brand-primary"
+                    >
+                        <Search size={15} className="shrink-0" />
+                        {open && (
+                            <span className="text-[11px] font-bold uppercase tracking-wider truncate">
+                                New Scout
+                            </span>
+                        )}
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarFooter>
+            <SidebarRail />
+        </Sidebar>
     );
 }

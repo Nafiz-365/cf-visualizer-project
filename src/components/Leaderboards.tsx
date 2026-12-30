@@ -124,18 +124,18 @@ export function Leaderboards() {
             <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_0.95fr] gap-6 md:gap-8 items-start">
                 <div className="space-y-6 md:space-y-8">
                     <Card className="p-0 overflow-hidden h-full">
-                        <div className="p-5 md:p-8 border-b border-white/5 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+                        <div className="p-5 md:p-7 border-b border-white/8 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
                             <div>
-                                <h3 className="text-base md:text-xl font-display font-black text-text-app tracking-tight mb-1">
-                                    TOP RATED ENTITIES
+                                <h3 className="text-base md:text-lg font-display font-bold text-text-app tracking-tight mb-1">
+                                    Top Rated Entities
                                 </h3>
-                                <p className="text-[10px] uppercase font-mono font-bold tracking-widest text-brand-primary/80">
-                                    Global Standings (Updated Daily)
+                                <p className="text-[10px] uppercase font-mono font-semibold tracking-[0.18em] text-brand-primary/80">
+                                    Global Standings · Updated Daily
                                 </p>
                             </div>
-                            <div className="relative group w-full xl:w-auto xl:min-w-60">
+                            <div className="relative group w-full xl:w-auto xl:min-w-64">
                                 <Search
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-app group-focus-within:text-brand-primary transition-colors"
+                                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-app group-focus-within:text-brand-primary transition-colors"
                                     size={14}
                                 />
                                 <input
@@ -143,7 +143,7 @@ export function Leaderboards() {
                                     placeholder="Filter by handle or country..."
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-[10px] md:text-xs focus:outline-hidden focus:border-brand-primary/50 transition-all font-medium"
+                                    className="w-full bg-white/4 border border-white/10 rounded-xl py-2.5 pl-9 pr-4 text-xs text-text-app placeholder:text-muted-app/60 focus:outline-hidden focus:border-brand-primary/45 focus:bg-white/6 transition-all font-medium"
                                 />
                             </div>
                         </div>
@@ -156,18 +156,18 @@ export function Leaderboards() {
                                     <col className="w-20 md:w-28" />
                                     <col className="w-24 md:w-36" />
                                 </colgroup>
-                                <thead className="sticky top-0 z-10 bg-bg-app/90 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.5)] border-b border-brand-primary/20">
+                                <thead className="sticky top-0 z-10 bg-bg-app/92 backdrop-blur-xl border-b border-white/10">
                                     <tr>
-                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-4 text-[9px] md:text-[11px] font-black text-brand-primary uppercase tracking-widest font-mono text-left">
+                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-3.5 text-[10px] font-bold text-muted-app uppercase tracking-[0.16em] font-mono text-left">
                                             Rank
                                         </th>
-                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-4 text-[9px] md:text-[11px] font-black text-brand-primary uppercase tracking-widest font-mono text-left">
+                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-3.5 text-[10px] font-bold text-muted-app uppercase tracking-[0.16em] font-mono text-left">
                                             Handle
                                         </th>
-                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-4 text-[9px] md:text-[11px] font-black text-brand-primary uppercase tracking-widest font-mono text-left">
+                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-3.5 text-[10px] font-bold text-muted-app uppercase tracking-[0.16em] font-mono text-left">
                                             Rating
                                         </th>
-                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-4 text-[9px] md:text-[11px] font-black text-brand-primary uppercase tracking-widest font-mono text-left">
+                                        <th className="px-2 sm:px-3 md:px-6 py-3 md:py-3.5 text-[10px] font-bold text-muted-app uppercase tracking-[0.16em] font-mono text-left">
                                             Location
                                         </th>
                                     </tr>
