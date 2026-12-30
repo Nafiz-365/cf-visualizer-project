@@ -146,40 +146,42 @@ For each topic, provide ONE specific, actionable sentence of advice (max 20 word
         return "bg-yellow-500/10 border-yellow-500/20";
     };
 
-    if (tagStats.length === 0) return null;
+    if (tagStats.length === 0) {
+        return (
+            <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 py-10 px-4 text-center">
+                <AlertTriangle
+                    size={22}
+                    className="mx-auto text-muted-app/45 mb-2"
+                />
+                <p className="text-sm font-medium text-text-app">
+                    Not enough submission data yet
+                </p>
+                <p className="text-xs text-muted-app/75 mt-1">
+                    Solve or attempt at least 3 problems in a tag to see
+                    weakness diagnostics.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
                 <div className="flex items-center gap-2">
-                    <TrendingDown size={14} className="text-red-400" />
-                    <p className="text-[10px] font-mono font-bold text-muted-app uppercase tracking-[0.2em]">
-                        Weakness Scan
+                    <TrendingDown size={15} className="text-rose-400" />
+                    <p className="text-xs font-bold text-text-app">
+                        Lowest Solve-Rate Topics
                     </p>
                 </div>
-                {!weaknesses && (
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={analyze}
-                        disabled={loading}
-                        className="text-[9px] uppercase font-black tracking-widest gap-1.5 h-7"
-                    >
-                        {loading ? (
-                            <Loader2 size={10} className="animate-spin" />
-                        ) : (
-                            <Sparkles size={10} />
-                        )}
-                        {loading ? "Scanning..." : "Scan Now"}
-                    </Button>
-                )}
                 {weaknesses && (
-                    <button
+                    <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => setWeaknesses(null)}
-                        className="text-[9px] text-muted-app/40 hover:text-muted-app transition-colors uppercase tracking-widest"
+                        className="text-xs rounded-xl h-8 px-3"
                     >
                         Reset
-                    </button>
+                    </Button>
                 )}
             </div>
 
@@ -190,58 +192,86 @@ For each topic, provide ONE specific, actionable sentence of advice (max 20 word
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="flex flex-col items-center justify-center py-6 text-center"
+                        className="rounded-2xl border border-dashed border-white/10 bg-white/2 flex flex-col items-center justify-center py-10 px-4 text-center"
                     >
-                        <AlertTriangle
-                            size={20}
-                            className="text-orange-400/30 mb-3"
-                        />
-                        <p className="text-[10px] text-muted-app/50 max-w-45">
-                            Scan your tag history to identify where you're
-                            losing the most points.
+                        <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4">
+                            <AlertTriangle
+                                size={20}
+                                className="text-rose-400"
+                            />
+                        </div>
+                        <p className="text-sm font-semibold text-text-app mb-1">
+                            Spot where you lose points
                         </p>
-                        <div className="mt-3 flex flex-wrap gap-1 justify-center max-w-60">
-                            {tagStats.slice(0, 4).map((t) => (
+                        <p className="text-xs text-muted-app max-w-sm leading-relaxed mb-4">
+                            Analyze your weakest tags and get one concrete next
+                            step for each.
+                        </p>
+                        <div className="mb-5 flex flex-wrap gap-1.5 justify-center max-w-md">
+                            {tagStats.slice(0, 5).map((t) => (
                                 <span
                                     key={t.tag}
-                                    className="text-[8px] bg-white/5 border border-white/8 rounded px-1.5 py-0.5 text-muted-app/40"
+                                    className="text-[11px] bg-white/5 border border-white/10 rounded-md px-2 py-0.5 text-muted-app kpi-value"
                                 >
-                                    #{t.tag} ({t.solveRate}%)
+                                    {t.tag} · {t.solveRate}%
                                 </span>
                             ))}
                         </div>
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={analyze}
+                            disabled={loading}
+                            className="rounded-xl text-xs font-semibold gap-2 h-10 px-5"
+                        >
+                            <Sparkles size={14} />
+                            Scan Weak Topics
+                        </Button>
                     </motion.div>
                 )}
 
-                {weaknesses && (
+                {loading && (
+                    <motion.div
+                        key="loading"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="py-12 flex flex-col items-center justify-center gap-3 text-muted-app"
+                    >
+                        <Loader2 size={22} className="animate-spin text-brand-primary" />
+                        <p className="text-xs">Analyzing your tag history…</p>
+                    </motion.div>
+                )}
+
+                {weaknesses && !loading && (
                     <motion.div
                         key="results"
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="space-y-2.5"
+                        className="grid grid-cols-1 md:grid-cols-2 gap-3"
                     >
                         {weaknesses.map((w, i) => (
                             <motion.div
                                 key={w.tag}
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.06 }}
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: i * 0.05 }}
                                 className={cn(
-                                    "rounded-xl p-3 border",
+                                    "rounded-xl p-4 border min-w-0",
                                     getSolveRateBg(w.solveRate),
                                 )}
                             >
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <span className="text-[10px] font-black text-text-app uppercase tracking-wide">
-                                        #{w.tag}
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <span className="text-xs sm:text-sm font-semibold text-text-app capitalize truncate">
+                                        {w.tag}
                                     </span>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[9px] text-muted-app/50">
+                                    <div className="flex items-center gap-2 shrink-0 kpi-value">
+                                        <span className="text-[11px] font-mono text-muted-app">
                                             {w.solved}/{w.attempts}
                                         </span>
                                         <span
                                             className={cn(
-                                                "text-[11px] font-black",
+                                                "text-xs font-mono font-bold",
                                                 getSolveRateColor(w.solveRate),
                                             )}
                                         >
@@ -249,8 +279,7 @@ For each topic, provide ONE specific, actionable sentence of advice (max 20 word
                                         </span>
                                     </div>
                                 </div>
-                                {/* Solve rate bar */}
-                                <div className="h-0.5 bg-white/5 rounded-full mb-2 overflow-hidden">
+                                <div className="h-1.5 bg-white/8 rounded-full mb-2.5 overflow-hidden">
                                     <div
                                         className={cn(
                                             "h-full rounded-full transition-all",
@@ -263,7 +292,7 @@ For each topic, provide ONE specific, actionable sentence of advice (max 20 word
                                         style={{ width: `${w.solveRate}%` }}
                                     />
                                 </div>
-                                <p className="text-[9px] text-muted-app/70 leading-relaxed">
+                                <p className="text-xs text-muted-app leading-relaxed">
                                     {w.advice}
                                 </p>
                             </motion.div>

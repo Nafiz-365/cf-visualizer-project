@@ -1,6 +1,13 @@
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Milestone, Brain, MessageSquare } from "lucide-react";
+import {
+    Milestone,
+    Brain,
+    MessageSquare,
+    Sparkles,
+    Activity,
+    BarChart3,
+} from "lucide-react";
 import { Card } from "../ui/Card";
 import { AIRoadmap } from "../AIRoadmap";
 import { AIChatCoach } from "../AIChatCoach";
@@ -20,28 +27,27 @@ function AiTabImpl({
 }: any) {
     return (
         <>
-            <div className="space-y-6 md:space-y-8">
+            <div className="space-y-5 md:space-y-6">
                 {/* AI Command Center Header */}
-                <div className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-primary/10 via-card-app/70 to-brand-secondary/8 backdrop-blur-2xl p-6 relative overflow-hidden shadow-[0_12px_40px_-18px_rgba(0,0,0,0.65)]">
+                <div className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-primary/10 via-card-app/75 to-brand-secondary/8 backdrop-blur-2xl p-5 sm:p-6 relative overflow-hidden shadow-[0_12px_40px_-18px_rgba(0,0,0,0.65)]">
                     <div className="absolute -top-24 -right-24 w-72 h-72 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none" />
-                    <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
-                        <div>
+                    <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
+                        <div className="min-w-0">
                             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand-primary/20 bg-brand-primary/10 mb-3">
                                 <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
-                                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-brand-primary font-bold">
-                                    AI Engine Active
+                                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-brand-primary font-bold">
+                                    AI Coach
                                 </span>
                             </div>
                             <h2 className="text-2xl md:text-3xl font-display font-bold text-text-app tracking-tight">
                                 AI Command Center
                             </h2>
-                            <p className="text-xs md:text-sm text-muted-app mt-1.5 leading-relaxed max-w-xl">
-                                Unlock personalized growth strategies,
-                                conversational problem-solving coaching, and
-                                real-time behavioral diagnostics.
+                            <p className="text-xs sm:text-sm text-muted-app mt-1.5 leading-relaxed max-w-xl">
+                                Chat with your coach, generate a personal
+                                training roadmap, and scan your weakest topics.
                             </p>
                         </div>
-                        <div className="inline-flex flex-wrap gap-1 p-1 rounded-2xl border border-white/10 bg-white/4 backdrop-blur-md">
+                        <div className="inline-flex flex-wrap gap-1 p-1 rounded-2xl border border-white/10 bg-white/4 backdrop-blur-md w-full sm:w-auto">
                             {[
                                 {
                                     id: "chat",
@@ -50,12 +56,12 @@ function AiTabImpl({
                                 },
                                 {
                                     id: "roadmap",
-                                    label: "Growth Roadmap",
+                                    label: "Roadmap",
                                     icon: Milestone,
                                 },
                                 {
                                     id: "weakness",
-                                    label: "Weakness Diagnostic",
+                                    label: "Weaknesses",
                                     icon: Brain,
                                 },
                             ].map((tool) => {
@@ -64,11 +70,12 @@ function AiTabImpl({
                                 return (
                                     <button
                                         key={tool.id}
+                                        type="button"
                                         onClick={() =>
                                             setActiveAiTool(tool.id as any)
                                         }
                                         className={cn(
-                                            "relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-[11px] font-semibold tracking-wide transition-all duration-200 cursor-pointer",
+                                            "flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer whitespace-nowrap",
                                             isSelected
                                                 ? "bg-white/12 text-text-app border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                                                 : "text-muted-app border border-transparent hover:text-text-app hover:bg-white/6",
@@ -76,7 +83,11 @@ function AiTabImpl({
                                     >
                                         <ToolIcon
                                             size={14}
-                                            className={isSelected ? "text-brand-primary" : ""}
+                                            className={
+                                                isSelected
+                                                    ? "text-brand-primary"
+                                                    : ""
+                                            }
                                         />
                                         {tool.label}
                                     </button>
@@ -108,59 +119,74 @@ function AiTabImpl({
                                 </div>
 
                                 {/* Side Insights Panel */}
-                                <div className="lg:col-span-4 min-w-0 space-y-4 md:space-y-5">
+                                <div className="lg:col-span-4 min-w-0 space-y-4">
                                     {/* Dynamic Focus Recommendation */}
-                                    <Card className="p-5 md:p-6 bg-brand-primary/5 border-brand-primary/15">
-                                        <h4 className="text-[10px] font-bold text-brand-primary uppercase tracking-[0.18em] mb-2.5">
-                                            Focus Recommendation
-                                        </h4>
-                                        {analytics ? (
-                                            <>
-                                                <p className="text-xs font-bold text-text-app mb-1 leading-relaxed">
-                                                    Based on your stats,
-                                                    prioritize{" "}
-                                                    <span className="text-brand-primary">
-                                                        {analytics.bestTag}
-                                                    </span>{" "}
-                                                    and target problems rated{" "}
-                                                    <span className="text-brand-primary">
-                                                        {(user?.rating ?? 800) +
-                                                            100}
-                                                        –
-                                                        {Math.min(
-                                                            (user?.rating ??
-                                                                800) + 300,
-                                                            3500,
-                                                        )}
-                                                    </span>
-                                                    .
+                                    <Card className="p-5 bg-brand-primary/5 border-brand-primary/15">
+                                        <div className="relative z-10 space-y-2.5">
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-7 h-7 rounded-lg bg-brand-primary/12 border border-brand-primary/20 flex items-center justify-center text-brand-primary shrink-0">
+                                                    <Sparkles size={13} />
+                                                </div>
+                                                <h4 className="text-xs font-bold text-text-app">
+                                                    Suggested Focus
+                                                </h4>
+                                            </div>
+                                            {analytics ? (
+                                                <>
+                                                    <p className="text-xs sm:text-[13px] font-medium text-text-app/95 leading-relaxed">
+                                                        Prioritize{" "}
+                                                        <span className="text-brand-primary font-semibold capitalize">
+                                                            {analytics.bestTag}
+                                                        </span>{" "}
+                                                        and target problems
+                                                        rated{" "}
+                                                        <span className="text-brand-primary font-mono font-semibold kpi-value">
+                                                            {(user?.rating ??
+                                                                800) + 100}
+                                                            –
+                                                            {Math.min(
+                                                                (user?.rating ??
+                                                                    800) + 300,
+                                                                3500,
+                                                            )}
+                                                        </span>
+                                                        .
+                                                    </p>
+                                                    <p className="text-[11px] text-muted-app leading-relaxed kpi-value">
+                                                        Your{" "}
+                                                        {
+                                                            analytics.deltaSuccessRate
+                                                        }
+                                                        % positive contest rate
+                                                        and {analytics.accuracy}
+                                                        % accuracy suggest{" "}
+                                                        {Number(
+                                                            analytics.deltaSuccessRate,
+                                                        ) >= 50
+                                                            ? "pushing into harder Div 2 C/D problems."
+                                                            : "consistent practice for your next jump."}
+                                                    </p>
+                                                </>
+                                            ) : (
+                                                <p className="text-xs text-muted-app/70">
+                                                    Loading profile data…
                                                 </p>
-                                                <p className="text-[10px] text-muted-app/60 leading-relaxed">
-                                                    Your{" "}
-                                                    {analytics.deltaSuccessRate}
-                                                    % contest win rate and{" "}
-                                                    {analytics.accuracy}%
-                                                    accuracy suggest{" "}
-                                                    {Number(
-                                                        analytics.deltaSuccessRate,
-                                                    ) >= 50
-                                                        ? "you\u2019re ready to push harder \u2014 attempt Div 2 C/D problems."
-                                                        : "consistency training will drive your next rating breakthrough."}
-                                                </p>
-                                            </>
-                                        ) : (
-                                            <p className="text-[10px] text-muted-app/50">
-                                                Loading your profile data...
-                                            </p>
-                                        )}
+                                            )}
+                                        </div>
                                     </Card>
 
                                     {/* Live Session Stats */}
-                                    <Card className="p-5 md:p-6">
-                                        <h4 className="text-[10px] font-black text-muted-app uppercase tracking-widest mb-4">
-                                            Live Session Stats
-                                        </h4>
-                                        <div className="space-y-3.5">
+                                    <Card className="p-5">
+                                        <div className="relative z-10 space-y-3.5">
+                                            <div className="flex items-center gap-2 pb-2.5 border-b border-white/8">
+                                                <Activity
+                                                    size={14}
+                                                    className="text-brand-primary"
+                                                />
+                                                <h4 className="text-xs font-bold text-text-app">
+                                                    Session Stats
+                                                </h4>
+                                            </div>
                                             {[
                                                 {
                                                     label: "Intensity",
@@ -171,7 +197,7 @@ function AiTabImpl({
                                                             ? "text-emerald-400"
                                                             : liveSessionStats.intensity ===
                                                                 "Medium"
-                                                              ? "text-yellow-400"
+                                                              ? "text-amber-400"
                                                               : "text-orange-400",
                                                 },
                                                 {
@@ -188,7 +214,7 @@ function AiTabImpl({
                                                             : liveSessionStats.streak >
                                                                 2
                                                               ? "text-brand-primary"
-                                                              : "text-muted-app/50",
+                                                              : "text-muted-app",
                                                 },
                                                 {
                                                     label: "Efficiency",
@@ -203,20 +229,20 @@ function AiTabImpl({
                                                                     analytics?.accuracy ??
                                                                         0,
                                                                 ) >= 50
-                                                              ? "text-yellow-400"
+                                                              ? "text-amber-400"
                                                               : "text-orange-400",
                                                 },
                                             ].map((item) => (
                                                 <div
                                                     key={item.label}
-                                                    className="flex items-center justify-between"
+                                                    className="flex items-center justify-between gap-2"
                                                 >
-                                                    <span className="text-[10px] font-bold text-muted-app/50 uppercase tracking-wide">
+                                                    <span className="text-xs text-muted-app">
                                                         {item.label}
                                                     </span>
                                                     <span
                                                         className={cn(
-                                                            "text-xs font-black uppercase",
+                                                            "kpi-value text-xs font-semibold",
                                                             item.color,
                                                         )}
                                                     >
@@ -228,11 +254,17 @@ function AiTabImpl({
                                     </Card>
 
                                     {/* At a Glance Card */}
-                                    <Card className="p-5 md:p-6">
-                                        <h4 className="text-[10px] font-bold text-muted-app uppercase tracking-[0.18em] mb-4">
-                                            At a Glance
-                                        </h4>
-                                        <div className="space-y-3.5">
+                                    <Card className="p-5">
+                                        <div className="relative z-10 space-y-3.5">
+                                            <div className="flex items-center gap-2 pb-2.5 border-b border-white/8">
+                                                <BarChart3
+                                                    size={14}
+                                                    className="text-brand-secondary"
+                                                />
+                                                <h4 className="text-xs font-bold text-text-app">
+                                                    At a Glance
+                                                </h4>
+                                            </div>
                                             {[
                                                 {
                                                     label: "Contests",
@@ -258,14 +290,14 @@ function AiTabImpl({
                                             ].map((item) => (
                                                 <div
                                                     key={item.label}
-                                                    className="flex items-center justify-between"
+                                                    className="flex items-center justify-between gap-2"
                                                 >
-                                                    <span className="text-[10px] font-semibold text-muted-app/70 uppercase tracking-wider">
+                                                    <span className="text-xs text-muted-app">
                                                         {item.label}
                                                     </span>
                                                     <span
                                                         className={cn(
-                                                            "kpi-value text-xs font-bold",
+                                                            "kpi-value text-xs font-mono font-semibold",
                                                             item.color,
                                                         )}
                                                     >

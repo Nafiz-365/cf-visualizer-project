@@ -97,28 +97,20 @@ function AIRoadmapImpl({ user, submissions, analytics }: AIRoadmapProps) {
 
     return (
         <div className="relative">
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <p className="text-[10px] text-muted-app font-mono uppercase tracking-widest">
-                        {usingFallback
-                            ? "Heuristic Fallback Strategy (AI Unavailable)"
-                            : `Personalized path to ${user.maxRank || "Expert"}`}
-                    </p>
-                </div>
-                {!roadmap && !error && (
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <p className="text-xs text-muted-app">
+                    {usingFallback
+                        ? "Fallback plan shown (AI service unavailable)"
+                        : `Personalized path toward ${user.maxRank || "next rank"}`}
+                </p>
+                {roadmap && (
                     <Button
-                        variant="secondary"
+                        variant="outline"
                         size="sm"
-                        onClick={generateRoadmap}
-                        disabled={loading}
-                        className="text-[9px] uppercase font-black tracking-widest gap-2 h-8"
+                        onClick={() => setRoadmap(null)}
+                        className="text-xs rounded-xl h-8 px-3"
                     >
-                        {loading ? (
-                            <Loader2 size={12} className="animate-spin" />
-                        ) : (
-                            <Sparkles size={12} />
-                        )}
-                        {loading ? "Analyzing..." : "Build Roadmap"}
+                        Reset
                     </Button>
                 )}
             </div>
@@ -128,82 +120,95 @@ function AIRoadmapImpl({ user, submissions, analytics }: AIRoadmapProps) {
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="flex flex-col items-center justify-center py-10 text-center"
+                        className="rounded-2xl border border-rose-500/20 bg-rose-500/5 flex flex-col items-center justify-center py-10 px-4 text-center"
                     >
-                        <XCircle
-                            size={24}
-                            className="text-red-500 mb-4 opacity-50"
-                        />
-                        <p className="text-[11px] text-muted-app font-medium mb-4">
+                        <XCircle size={24} className="text-rose-400 mb-3" />
+                        <p className="text-xs sm:text-sm text-muted-app mb-4">
                             {error}
                         </p>
                         <Button
                             variant="outline"
                             size="sm"
                             onClick={generateRoadmap}
-                            className="text-[9px] h-8"
+                            className="text-xs rounded-xl h-9 px-4"
                         >
-                            Retry Connection
+                            Try Again
                         </Button>
                     </motion.div>
                 )}
-                {!roadmap && !error ? (
+                {!roadmap && !error && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="flex flex-col items-center justify-center py-10 text-center"
+                        className="rounded-2xl border border-dashed border-white/10 bg-white/2 flex flex-col items-center justify-center py-12 px-4 text-center"
                     >
-                        <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/10">
-                            <Lock size={20} className="text-muted-app/30" />
+                        <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mb-4">
+                            <Sparkles size={20} className="text-brand-primary" />
                         </div>
-                        <p className="text-[11px] text-muted-app font-medium max-w-45">
-                            Unlock your next goals by generating a custom
-                            data-driven roadmap.
+                        <p className="text-sm font-semibold text-text-app mb-1">
+                            Ready to build your roadmap
                         </p>
+                        <p className="text-xs text-muted-app max-w-sm leading-relaxed mb-5">
+                            Generate a 4-phase training plan tailored to your
+                            rating, strongest tag, and solved count.
+                        </p>
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={generateRoadmap}
+                            disabled={loading}
+                            className="rounded-xl text-xs font-semibold gap-2 h-10 px-5"
+                        >
+                            {loading ? (
+                                <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                                <Sparkles size={14} />
+                            )}
+                            {loading ? "Generating…" : "Generate Roadmap"}
+                        </Button>
                     </motion.div>
-                ) : null}
-                {roadmap ? (
+                )}
+                {roadmap && (
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="space-y-4"
                     >
                         {roadmap.map((step, i) => (
-                            <div key={i} className="flex gap-4 group">
-                                <div className="flex flex-col items-center">
-                                    <div className="w-7 h-7 rounded-full bg-brand-secondary/10 border border-brand-secondary/20 flex items-center justify-center text-[9px] font-black text-brand-secondary group-hover:scale-110 transition-transform">
+                            <div key={i} className="flex gap-3.5 group">
+                                <div className="flex flex-col items-center shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-brand-secondary/12 border border-brand-secondary/25 flex items-center justify-center text-xs font-mono font-bold text-brand-secondary">
                                         {i + 1}
                                     </div>
                                     {i !== roadmap.length - 1 && (
-                                        <div className="w-px flex-1 bg-linear-to-b from-brand-secondary/20 to-transparent my-1.5" />
+                                        <div className="w-px flex-1 bg-white/10 my-1.5" />
                                     )}
                                 </div>
-                                <div className="pb-4 flex-1">
-                                    <div className="flex items-center justify-between mb-1">
-                                        <h4 className="text-[12px] font-bold text-text-app group-hover:text-brand-secondary transition-colors">
-                                            {step.title}
-                                        </h4>
-                                        <span className="text-[8px] font-black text-muted-app/40 uppercase tracking-widest bg-white/5 px-1.5 py-0.5 rounded">
-                                            {step.difficulty}
-                                        </span>
+                                <div className="pb-4 flex-1 min-w-0">
+                                    <div className="rounded-xl border border-white/8 bg-white/3 p-4 hover:border-brand-secondary/30 transition-colors">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                            <h4 className="text-sm font-semibold text-text-app">
+                                                {step.title}
+                                            </h4>
+                                            <span className="text-[10px] font-mono font-semibold text-brand-secondary bg-brand-secondary/10 border border-brand-secondary/20 px-2 py-0.5 rounded-md kpi-value">
+                                                {step.difficulty}
+                                            </span>
+                                        </div>
+                                        {step.topic && (
+                                            <span className="inline-block text-[10px] font-medium text-muted-app bg-white/5 border border-white/8 px-2 py-0.5 rounded-md mb-2 capitalize">
+                                                {step.topic}
+                                            </span>
+                                        )}
+                                        <p className="text-xs text-muted-app leading-relaxed">
+                                            {step.reason}
+                                        </p>
                                     </div>
-                                    <p className="text-[10px] text-muted-app leading-relaxed opacity-70 group-hover:opacity-100 transition-opacity">
-                                        {step.reason}
-                                    </p>
                                 </div>
                             </div>
                         ))}
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="w-full text-[9px] py-1 h-8 mt-2 opacity-30 hover:opacity-100 transition-opacity"
-                            onClick={() => setRoadmap(null)}
-                        >
-                            Reset Roadmap
-                        </Button>
                     </motion.div>
-                ) : null}
+                )}
             </AnimatePresence>
         </div>
     );
