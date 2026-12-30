@@ -96,24 +96,22 @@ function AiTabImpl({
                         transition={{ duration: 0.3 }}
                     >
                         {activeAiTool === "chat" && (
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
-                                {/* AI Chat Coach - Main Window */}
-                                <div className="lg:col-span-8">
-                                    <Card className="p-5 md:p-6 flex flex-col h-150">
-                                        <AIChatCoach
-                                            user={user}
-                                            submissions={submissions}
-                                            analytics={analytics}
-                                            ratingHistory={ratingHistory}
-                                        />
-                                    </Card>
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-start">
+                                {/* AI Chat Coach - Main Window (single Card to avoid double border/padding) */}
+                                <div className="lg:col-span-8 min-w-0">
+                                    <AIChatCoach
+                                        user={user}
+                                        submissions={submissions}
+                                        analytics={analytics}
+                                        ratingHistory={ratingHistory}
+                                    />
                                 </div>
 
                                 {/* Side Insights Panel */}
-                                <div className="lg:col-span-4 space-y-6">
+                                <div className="lg:col-span-4 min-w-0 space-y-4 md:space-y-5">
                                     {/* Dynamic Focus Recommendation */}
-                                    <Card className="p-5 md:p-6 bg-brand-primary/5 border-brand-primary/10">
-                                        <h4 className="text-[10px] font-black text-brand-primary uppercase tracking-widest mb-3">
+                                    <Card className="p-5 md:p-6 bg-brand-primary/5 border-brand-primary/15">
+                                        <h4 className="text-[10px] font-bold text-brand-primary uppercase tracking-[0.18em] mb-2.5">
                                             Focus Recommendation
                                         </h4>
                                         {analytics ? (
@@ -231,7 +229,7 @@ function AiTabImpl({
 
                                     {/* At a Glance Card */}
                                     <Card className="p-5 md:p-6">
-                                        <h4 className="text-[10px] font-black text-muted-app uppercase tracking-widest mb-4">
+                                        <h4 className="text-[10px] font-bold text-muted-app uppercase tracking-[0.18em] mb-4">
                                             At a Glance
                                         </h4>
                                         <div className="space-y-3.5">
@@ -262,12 +260,12 @@ function AiTabImpl({
                                                     key={item.label}
                                                     className="flex items-center justify-between"
                                                 >
-                                                    <span className="text-[10px] font-bold text-muted-app/50 uppercase tracking-wide">
+                                                    <span className="text-[10px] font-semibold text-muted-app/70 uppercase tracking-wider">
                                                         {item.label}
                                                     </span>
                                                     <span
                                                         className={cn(
-                                                            "text-xs font-black",
+                                                            "kpi-value text-xs font-bold",
                                                             item.color,
                                                         )}
                                                     >
@@ -283,11 +281,11 @@ function AiTabImpl({
 
                         {activeAiTool === "roadmap" && (
                             <Card className="p-0 overflow-hidden flex flex-col h-full">
-                                <div className="p-5 md:p-6 border-b border-white/5 bg-linear-to-r from-brand-primary/10 via-transparent to-transparent">
+                                <div className="p-5 md:p-6 border-b border-white/8 bg-linear-to-r from-brand-primary/10 via-transparent to-transparent">
                                     <h3 className="text-lg font-display font-bold text-text-app">
                                         Intelligence Roadmap
                                     </h3>
-                                    <p className="text-[10px] font-mono text-muted-app uppercase tracking-[0.2em] mt-1 opacity-50">
+                                    <p className="text-[10px] font-mono text-muted-app/70 uppercase tracking-[0.18em] mt-1">
                                         AI-generated growth strategy
                                     </p>
                                 </div>
@@ -302,17 +300,19 @@ function AiTabImpl({
                         )}
 
                         {activeAiTool === "weakness" && (
-                            <Card className="p-5 md:p-8 relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-white/5 via-transparent to-transparent shadow-[0_12px_36px_rgba(0,0,0,0.14)] backdrop-blur-md">
+                            <Card className="p-5 md:p-7 relative overflow-hidden">
                                 <div className="flex items-center gap-3 mb-6">
-                                    <Brain
-                                        className="text-brand-primary animate-pulse"
-                                        size={24}
-                                    />
+                                    <div className="w-10 h-10 rounded-xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center shrink-0">
+                                        <Brain
+                                            className="text-brand-primary"
+                                            size={20}
+                                        />
+                                    </div>
                                     <div>
                                         <h3 className="text-lg font-display font-bold text-text-app">
                                             Cognitive Weakness Analysis
                                         </h3>
-                                        <p className="text-[10px] font-mono text-muted-app uppercase tracking-[0.2em]">
+                                        <p className="text-[10px] font-mono text-muted-app/70 uppercase tracking-[0.18em]">
                                             Automated weakness and skill
                                             diagnostics
                                         </p>

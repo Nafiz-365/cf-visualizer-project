@@ -101,7 +101,7 @@ function AIRoadmapImpl({ user, submissions, analytics }: AIRoadmapProps) {
                 <div>
                     <p className="text-[10px] text-muted-app font-mono uppercase tracking-widest">
                         {usingFallback
-                            ? "Heuristic Growth Strategy (AI Quota Reached)"
+                            ? "Heuristic Fallback Strategy (AI Unavailable)"
                             : `Personalized path to ${user.maxRank || "Expert"}`}
                     </p>
                 </div>

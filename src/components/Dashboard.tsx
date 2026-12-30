@@ -6,7 +6,7 @@ import React, {
     lazy,
     Suspense,
 } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
     Trophy,
@@ -35,6 +35,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { format } from "date-fns";
 import { CodeforcesService } from "../services/codeforces";
 import { Button } from "./ui/Button";
+import { UserAvatar } from "./ui/UserAvatar";
 import {
     Sidebar,
     SidebarContent,
@@ -119,8 +120,8 @@ export function Dashboard() {
     const [selectedSubmission, setSelectedSubmission] =
         useState<Submission | null>(null);
     const [copied, setCopied] = useState(false);
-    const [avatarFailed, setAvatarFailed] = useState(false);
     const { theme, toggleTheme } = useTheme();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [aiInsights, setAiInsights] = useState<AIInsight[]>([]);
     const [loadingInsights, setLoadingInsights] = useState(false);
     const [isOfflineMode, setIsOfflineMode] = useState(false);
@@ -135,7 +136,6 @@ export function Dashboard() {
     const [languageFilter, setLanguageFilter] = useState("ALL");
 
     useEffect(() => {
-        setAvatarFailed(false);
         if (handle) {
             loadData(handle);
             saveToRecent(handle);
@@ -501,7 +501,7 @@ export function Dashboard() {
         sortDirection,
     ]);
 
-    const [activeTab, setActiveTab] = useState<
+    type DashboardTab =
         | "overview"
         | "analytics"
         | "submissions"
@@ -511,14 +511,70 @@ export function Dashboard() {
         | "journey"
         | "predictor"
         | "contest-analyzer"
-        | "bookmarks"
-    >("overview");
+        | "bookmarks";
+
+    const VALID_TABS: DashboardTab[] = [
+        "overview",
+        "analytics",
+        "submissions",
+        "ai",
+        "prep",
+        "social",
+        "journey",
+        "predictor",
+        "contest-analyzer",
+        "bookmarks",
+    ];
+    const VALID_AI_TOOLS: ("roadmap" | "chat" | "weakness")[] = [
+        "chat",
+        "roadmap",
+        "weakness",
+    ];
+
+    const urlTab = searchParams.get("tab") as DashboardTab | null;
+    const urlTool = searchParams.get("tool") as
+        | "roadmap"
+        | "chat"
+        | "weakness"
+        | null;
+
+    const [activeTab, setActiveTabState] = useState<DashboardTab>(() =>
+        urlTab && VALID_TABS.includes(urlTab) ? urlTab : "overview",
+    );
     const [socialSubTab, setSocialSubTab] = useState<"cards" | "stream">(
         "cards",
     );
-    const [activeAiTool, setActiveAiTool] = useState<
+    const [activeAiTool, setActiveAiToolState] = useState<
         "roadmap" | "chat" | "weakness"
-    >("chat");
+    >(() => (urlTool && VALID_AI_TOOLS.includes(urlTool) ? urlTool : "chat"));
+
+    const setActiveTab = (tab: DashboardTab) => {
+        setActiveTabState(tab);
+        setSearchParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                if (tab === "overview") next.delete("tab");
+                else next.set("tab", tab);
+                if (tab !== "ai") next.delete("tool");
+                return next;
+            },
+            { replace: true },
+        );
+    };
+
+    const setActiveAiTool = (tool: "roadmap" | "chat" | "weakness") => {
+        setActiveAiToolState(tool);
+        setSearchParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                next.set("tab", "ai");
+                if (tool === "chat") next.delete("tool");
+                else next.set("tool", tool);
+                return next;
+            },
+            { replace: true },
+        );
+    };
     const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [heatmapRange, setHeatmapRange] = useState<
@@ -633,43 +689,59 @@ export function Dashboard() {
                                 </button>
                             </div>
 
-                            <nav className="flex-1 space-y-2">
-                                {TABS.map((tab) => {
-                                    const Icon = tab.icon;
-                                    const isActive = activeTab === tab.id;
-                                    return (
-                                        <button
-                                            key={tab.id}
-                                            onClick={() => {
-                                                setActiveTab(tab.id);
-                                                setIsMobileMenuOpen(false);
-                                            }}
-                                            className={cn(
-                                                "w-full flex items-center gap-3 px-4 py-3 rounded-[1.15rem] transition-all duration-300 group relative text-sm",
-                                                isActive
-                                                    ? "bg-brand-primary/10 text-brand-primary shadow-sm shadow-brand-primary/20 ring-1 ring-brand-primary/15"
-                                                    : "text-muted-app hover:bg-white/10 hover:text-text-app",
-                                            )}
-                                        >
-                                            <Icon
-                                                size={18}
-                                                className={cn(
-                                                    "shrink-0 transition-transform duration-500",
-                                                    isActive && "scale-110",
-                                                )}
-                                            />
-                                            <span className="text-[11px] font-bold uppercase tracking-widest">
-                                                {tab.label}
-                                            </span>
-                                            {isActive && (
-                                                <motion.div
-                                                    layoutId="activeTabMobile"
-                                                    className="absolute left-0 w-1 h-6 bg-brand-primary rounded-r-full"
-                                                />
-                                            )}
-                                        </button>
-                                    );
-                                })}
+                            <nav className="flex-1 overflow-y-auto custom-scrollbar space-y-4 pr-1">
+                                {TAB_GROUPS.map((group) => (
+                                    <div key={group.label}>
+                                        <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-app/60">
+                                            {group.label}
+                                        </p>
+                                        <div className="space-y-1">
+                                            {group.items.map((tab) => {
+                                                const Icon = tab.icon;
+                                                const isActive =
+                                                    activeTab === tab.id;
+                                                return (
+                                                    <button
+                                                        key={tab.id}
+                                                        onClick={() => {
+                                                            setActiveTab(
+                                                                tab.id,
+                                                            );
+                                                            setIsMobileMenuOpen(
+                                                                false,
+                                                            );
+                                                        }}
+                                                        className={cn(
+                                                            "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg transition-all duration-150 relative text-[13px] cursor-pointer",
+                                                            isActive
+                                                                ? "bg-white/10 text-text-app font-medium border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                                                                : "text-muted-app border border-transparent hover:bg-white/6 hover:text-text-app font-normal",
+                                                        )}
+                                                    >
+                                                        <Icon
+                                                            size={16}
+                                                            className={cn(
+                                                                "shrink-0 transition-colors",
+                                                                isActive
+                                                                    ? "text-brand-primary"
+                                                                    : "text-muted-app",
+                                                            )}
+                                                        />
+                                                        <span className="truncate">
+                                                            {tab.label}
+                                                        </span>
+                                                        {isActive && (
+                                                            <motion.span
+                                                                layoutId="activeTabMobile"
+                                                                className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-brand-primary rounded-r-full shadow-[0_0_8px_rgba(79,142,247,0.75)]"
+                                                            />
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ))}
                             </nav>
 
                             <div className="p-4 mt-auto">
@@ -721,18 +793,11 @@ export function Dashboard() {
                                 className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors duration-200 hover:bg-white/6 min-w-0 cursor-pointer"
                             >
                                 <div className="relative shrink-0">
-                                    {user.avatar && !avatarFailed ? (
-                                        <img
-                                            src={user.avatar}
-                                            onError={() => setAvatarFailed(true)}
-                                            className="w-8 h-8 rounded-full border border-white/15 object-cover"
-                                            alt={user.handle}
-                                        />
-                                    ) : (
-                                        <div className="w-8 h-8 rounded-full border border-white/15 bg-linear-to-br from-brand-primary/35 to-brand-secondary/35 flex items-center justify-center text-[11px] font-bold uppercase text-text-app">
-                                            {user.handle.slice(0, 2)}
-                                        </div>
-                                    )}
+                                    <UserAvatar
+                                        src={user.avatar}
+                                        handle={user.handle}
+                                        className="w-8 h-8 rounded-full border border-white/15 text-[11px]"
+                                    />
                                     <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-bg-app" />
                                 </div>
                                 <div className="min-w-0 text-left">
@@ -753,10 +818,10 @@ export function Dashboard() {
                             </button>
                         </div>
 
-                        {/* Center: Clean inline navigation (desktop only, replaces overlapping floating dock) */}
+                        {/* Center: Clean inline navigation (tablet icon-only md+, full labels lg+) */}
                         <nav
                             aria-label="Global navigation"
-                            className="hidden lg:flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/4 backdrop-blur-md"
+                            className="hidden md:flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/4 backdrop-blur-md"
                         >
                             {[
                                 { to: "/", label: "Search", icon: Search },
@@ -766,10 +831,12 @@ export function Dashboard() {
                                 <Link
                                     key={to}
                                     to={to}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-muted-app hover:text-text-app hover:bg-white/8 transition-colors"
+                                    title={label}
+                                    aria-label={label}
+                                    className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full text-xs font-medium text-muted-app hover:text-text-app hover:bg-white/8 transition-colors"
                                 >
                                     <NavIcon size={13} />
-                                    <span>{label}</span>
+                                    <span className="hidden lg:inline">{label}</span>
                                 </Link>
                             ))}
                         </nav>
@@ -1040,10 +1107,10 @@ export function Dashboard() {
                                                 getRankBg(user.rank || ""),
                                             )}
                                         />
-                                        <img
+                                        <UserAvatar
                                             src={user.titlePhoto || user.avatar}
-                                            className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-3xl sm:rounded-4xl border-4 border-bg-app object-cover shadow-2xl"
-                                            referrerPolicy="no-referrer"
+                                            handle={user.handle}
+                                            className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-3xl sm:rounded-4xl border-4 border-bg-app shadow-2xl text-2xl sm:text-3xl"
                                         />
                                     </div>
                                     <div className="mb-0 sm:mb-4 min-w-0">

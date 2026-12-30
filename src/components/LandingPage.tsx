@@ -234,13 +234,15 @@ export function LandingPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6 }}
                     >
-                        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-primary/10 border border-brand-primary/20 text-brand-primary text-[10px] font-bold uppercase tracking-[0.2em] mb-6 shadow-[0_0_20px_rgba(59,130,246,0.1)]">
-                            <Zap size={10} className="fill-current" />
-                            Advanced Analytics for Competitive Programmers
+                        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-primary/8 border border-white/10 backdrop-blur-md text-[10px] font-bold uppercase tracking-[0.18em] mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                            <Zap size={11} className="text-brand-primary fill-current shrink-0" />
+                            <span className="shiny-text">
+                                Advanced Analytics for Competitive Programmers
+                            </span>
                         </span>
-                        <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-bold text-text-app tracking-tight leading-[1.1] px-2">
+                        <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-bold text-text-app tracking-tight leading-[1.08] px-2">
                             Visualize Your <br className="hidden md:block" />
-                            <span className="gradient-text whitespace-nowrap">
+                            <span className="gradient-text sm:whitespace-nowrap">
                                 Coding Excellence.
                             </span>
                         </h1>

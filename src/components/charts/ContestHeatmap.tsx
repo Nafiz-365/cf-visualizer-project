@@ -167,6 +167,9 @@ function ContestHeatmapImpl({ history }: ContestHeatmapProps) {
             {/* Stable Scrollable Container */}
             <div className="relative w-full h-30 overflow-visible mt-2">
                 {/* Inner container with horizontal scroll (with thin custom-scrollbar) */}
+                <p className="sm:hidden text-[9px] font-mono uppercase tracking-widest text-muted-app/50 text-right mb-1 pr-1">
+                    Swipe to scroll →
+                </p>
                 <div className="flex gap-1 overflow-x-auto pb-2 pt-1 px-1 w-full h-full custom-scrollbar">
                     {weeks.map((week, weekIdx) => {
                         const monthLabel = monthLabels.find(

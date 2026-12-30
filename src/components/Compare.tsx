@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
+import { UserAvatar } from "./ui/UserAvatar";
 import { CodeforcesService } from "../services/codeforces";
 import { RatingChange, User } from "../types";
 import {
@@ -128,8 +129,8 @@ export function Compare() {
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
-                <div className="lg:col-span-1 space-y-6 md:space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-5 md:gap-7">
+                <div className="lg:col-span-1 min-w-0 space-y-5 md:space-y-6">
                     <Card className="bg-linear-to-br from-card-app to-white/1">
                         <h3 className="text-[10px] text-muted-app uppercase font-black tracking-[0.3em] mb-8 flex items-center gap-2">
                             <Users size={14} className="text-brand-primary" />{" "}
@@ -181,22 +182,23 @@ export function Compare() {
                                     key={user.handle}
                                     className={`glass-premium flex items-center justify-between p-4 group hover:bg-white/3 rounded-[1.25rem] user-card-${idx}`}
                                 >
-                                    <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-3.5 min-w-0">
                                         <div
                                             className="relative avatar-ring shrink-0"
                                             style={{ borderRadius: "0.875rem" }}
                                         >
-                                            <img
+                                            <UserAvatar
                                                 src={user.avatar}
-                                                className="relative w-10 h-10 rounded-xl object-cover"
+                                                handle={user.handle}
+                                                className="relative w-10 h-10 rounded-xl text-xs"
                                                 style={{
                                                     boxShadow: `0 0 0 2px ${colors[idx]}30`,
                                                 }}
                                             />
                                         </div>
-                                        <div>
+                                        <div className="min-w-0">
                                             <p
-                                                className="text-sm font-display font-bold leading-none mb-1.5"
+                                                className="text-sm font-display font-bold leading-none mb-1.5 truncate"
                                                 style={{
                                                     color: "var(--text-main)",
                                                 }}
@@ -212,7 +214,7 @@ export function Compare() {
                                                     }}
                                                 />
                                                 <p
-                                                    className="text-overline"
+                                                    className="text-overline kpi-value"
                                                     style={{
                                                         color: colors[idx],
                                                         opacity: 0.85,
@@ -248,9 +250,9 @@ export function Compare() {
                     </Card>
                 </div>
 
-                <div className="lg:col-span-3 h-full">
-                    <Card className="h-100 md:h-150 flex flex-col p-5 md:p-8 overflow-visible!">
-                        <div className="flex items-center justify-between mb-8">
+                <div className="lg:col-span-3 min-w-0 h-full">
+                    <Card className="min-h-[340px] h-[52vh] max-h-[620px] flex flex-col p-4 sm:p-6 md:p-8 overflow-visible!">
+                        <div className="flex items-center justify-between mb-6">
                             <h3 className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-app">
                                 Time-Synchronized Rating Stream
                             </h3>

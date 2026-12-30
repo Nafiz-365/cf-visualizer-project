@@ -28,6 +28,7 @@ interface Message {
     role: "user" | "assistant";
     content: string;
     timestamp: Date;
+    isFallback?: boolean;
 }
 
 interface AIChatCoachProps {
@@ -227,7 +228,7 @@ function AIChatCoachImpl({
         return () => {
             isMounted = false;
         };
-    }, [user.handle]);
+    }, [user.handle, isAuthorized]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -265,7 +266,9 @@ function AIChatCoachImpl({
             });
 
             let content = "";
+            let isFallback = false;
             if (!response.ok) {
+                isFallback = true;
                 content = generateFallbackResponse(
                     messageText,
                     user,
@@ -281,6 +284,7 @@ function AIChatCoachImpl({
                 } else if (typeof data === "object" && data.text) {
                     content = data.text;
                 } else {
+                    isFallback = true;
                     content = generateFallbackResponse(
                         messageText,
                         user,
@@ -297,33 +301,31 @@ function AIChatCoachImpl({
                     role: "assistant",
                     content,
                     timestamp: new Date(),
+                    isFallback,
                 },
             ]);
             GeminiService.saveChatMessage(user.handle, "assistant", content);
         } catch {
+            const fallbackContent = generateFallbackResponse(
+                messageText,
+                user,
+                submissions,
+                analytics,
+            );
             setMessages((prev) => [
                 ...prev,
                 {
                     id: `ai-${Date.now()}`,
                     role: "assistant",
-                    content: generateFallbackResponse(
-                        messageText,
-                        user,
-                        submissions,
-                        analytics,
-                    ),
+                    content: fallbackContent,
                     timestamp: new Date(),
+                    isFallback: true,
                 },
             ]);
             GeminiService.saveChatMessage(
                 user.handle,
                 "assistant",
-                generateFallbackResponse(
-                    messageText,
-                    user,
-                    submissions,
-                    analytics,
-                ),
+                fallbackContent,
             );
         } finally {
             setIsLoading(false);
@@ -352,26 +354,24 @@ function AIChatCoachImpl({
 
     if (!isAuthorized) {
         return (
-            <Card className="p-10 flex flex-col items-center justify-center text-center h-full">
-                <Lock
-                    size={48}
-                    className="text-brand-primary opacity-50 mb-6"
-                />
+            <Card className="p-8 md:p-12 flex flex-col items-center justify-center text-center min-h-[380px]">
+                <div className="w-14 h-14 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mb-5">
+                    <Lock size={24} className="text-brand-primary" />
+                </div>
                 <h3 className="text-xl font-display font-bold text-text-app mb-2">
                     AI Chat is Private
                 </h3>
-                <p className="text-muted-app max-w-sm">
-                    This AI chat history is encrypted. You can only chat with
-                    the AI on your own profile by signing in from the homepage.
+                <p className="text-sm text-muted-app max-w-sm leading-relaxed">
+                    Sign in with your Codeforces handle from the homepage to chat with your personal AI coach.
                 </p>
             </Card>
         );
     }
 
     return (
-        <Card className="flex flex-col h-150 bg-card-app border border-white/5 shadow-2xl relative overflow-hidden">
+        <Card className="flex flex-col min-h-[420px] h-[calc(100vh-17rem)] max-h-[640px] p-4 sm:p-5 md:p-6 relative overflow-hidden">
             {/* ── Header ─────────────────────────────────────────── */}
-            <div className="flex items-center justify-between mb-4 shrink-0 pb-3 border-b border-white/5">
+            <div className="flex items-center justify-between mb-4 shrink-0 pb-3.5 border-b border-white/8 relative z-10">
                 <div className="flex items-center gap-3">
                     {/* Glowing AI orb */}
                     <div className="relative w-9 h-9 shrink-0">
@@ -450,19 +450,26 @@ function AIChatCoachImpl({
                                         {msg.content}
                                     </ReactMarkdown>
                                 </div>
-                                <p
+                                <div
                                     className={cn(
-                                        "text-[8.5px] mt-1.5 opacity-30 font-mono",
+                                        "flex items-center gap-2 mt-1.5",
                                         msg.role === "user"
-                                            ? "text-right"
-                                            : "text-left",
+                                            ? "justify-end"
+                                            : "justify-start",
                                     )}
                                 >
-                                    {msg.timestamp.toLocaleTimeString([], {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                    })}
-                                </p>
+                                    {msg.isFallback && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md border border-amber-500/25 bg-amber-500/10 text-[8.5px] font-semibold text-amber-300 uppercase tracking-wider">
+                                            Fallback reply
+                                        </span>
+                                    )}
+                                    <p className="text-[9px] opacity-40 font-mono">
+                                        {msg.timestamp.toLocaleTimeString([], {
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                        })}
+                                    </p>
+                                </div>
                             </div>
 
                             {/* User Avatar */}
@@ -528,30 +535,31 @@ function AIChatCoachImpl({
                 </div>
             )}
 
-            {/* ── Input Bar ───────────────────────────────────────── */}
-            <div className="flex gap-2 shrink-0 items-center">
-                <div className="flex-1 relative">
-                    <input
-                        ref={inputRef}
-                        type="text"
-                        value={input}
-                        onChange={(e) => setInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Ask your coach anything…"
-                        disabled={isLoading}
-                        className="w-full bg-white/4 border border-white/10 rounded-2xl px-4 py-2.5 text-[12px] text-text-app placeholder:text-muted-app/25 focus:outline-none focus:border-brand-secondary/50 focus:shadow-[0_0_0_3px_rgba(157,110,245,0.08)] transition-all duration-200 disabled:opacity-40"
-                    />
-                </div>
+            {/* ── KokonutUI-style Unified Prompt Composer ────────── */}
+            <div className="shrink-0 relative z-10 rounded-2xl border border-white/10 bg-white/4 p-1.5 pl-3 flex items-center gap-2 transition-all duration-200 focus-within:border-brand-primary/45 focus-within:bg-white/6 focus-within:shadow-[0_0_0_3px_rgba(79,142,247,0.1)]">
+                <input
+                    ref={inputRef}
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Ask your AI coach anything…"
+                    disabled={isLoading}
+                    className="flex-1 min-w-0 bg-transparent py-2 text-[13px] text-text-app placeholder:text-muted-app/45 focus:outline-none disabled:opacity-40"
+                />
+                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md border border-white/10 bg-white/5 text-[9px] font-mono text-muted-app/60 shrink-0 select-none">
+                    Enter ↵
+                </span>
                 <button
                     onClick={() => sendMessage()}
                     disabled={!input.trim() || isLoading}
-                    className="h-10 w-10 rounded-2xl bg-linear-to-br from-brand-secondary/40 to-brand-primary/30 border border-brand-secondary/25 flex items-center justify-center text-brand-secondary hover:from-brand-secondary/60 hover:to-brand-primary/40 hover:shadow-[0_0_20px_rgba(157,110,245,0.3)] transition-all duration-200 disabled:opacity-25 disabled:cursor-not-allowed shrink-0"
+                    className="h-9 w-9 rounded-xl bg-linear-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white shadow-[0_4px_14px_rgba(79,142,247,0.3)] hover:brightness-110 transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                     aria-label="Send message"
                 >
                     {isLoading ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2 size={15} className="animate-spin" />
                     ) : (
-                        <Send size={13} />
+                        <Send size={14} />
                     )}
                 </button>
             </div>
