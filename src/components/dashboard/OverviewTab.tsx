@@ -6,10 +6,12 @@ import {
     Users,
     Calendar,
     CheckCircle2,
-    RefreshCcw,
     Zap,
     Binary,
     Shield,
+    Sparkles,
+    Clock,
+    Target,
 } from "lucide-react";
 
 import { Card, StatCard } from "../ui/Card";
@@ -26,416 +28,420 @@ function OverviewTabImpl({
     loadingInsights,
     aiInsights,
     submissions,
-    isOfflineMode,
-    handle,
-    loadData,
     heatmapAnchor,
     setHeatmapAnchor,
     heatmapRange,
     setHeatmapRange,
 }: any) {
+    const maxDeltaValue =
+        analytics?.maxDelta != null && analytics.maxDelta > 0
+            ? `+${analytics.maxDelta}`
+            : (analytics?.maxDelta ?? "—");
+
     return (
-        <>
-            <div className="space-y-6 md:space-y-10">
-                {/* Hero Summary */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 md:gap-8 items-stretch">
-                    <Card className="xl:col-span-8 p-4 md:p-10 bg-linear-to-br from-brand-primary/5 via-transparent to-transparent border-brand-primary/10 relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                            <Trophy size={120} />
-                        </div>
-                        <div className="flex items-center gap-2 mb-4 md:mb-6">
-                            <div className="px-2.5 py-1 rounded-full bg-brand-primary/12 border border-brand-primary/20 text-[10px] font-semibold text-brand-primary uppercase tracking-wider">
+        <div className="space-y-5 md:space-y-6">
+            {/* Hero Summary Bento */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 md:gap-6 items-stretch">
+                <Card className="xl:col-span-8 p-5 sm:p-7 md:p-8 bg-linear-to-br from-brand-primary/10 via-card-app/75 to-brand-secondary/8 border-white/10 relative overflow-hidden group flex flex-col justify-between">
+                    <div className="absolute -top-24 -right-24 w-72 h-72 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-4 right-6 opacity-[0.04] pointer-events-none">
+                        <Trophy size={120} />
+                    </div>
+
+                    <div className="relative z-10">
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-primary/10 border border-brand-primary/20 mb-4">
+                            <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
+                            <span className="text-[10px] font-mono font-bold text-brand-primary uppercase tracking-[0.16em]">
                                 Profile Summary
-                            </div>
+                            </span>
                         </div>
-                        <h3 className="text-xl md:text-3xl lg:text-4xl font-display font-black text-text-app mb-3 md:mb-6 leading-tight tracking-tighter">
-                            Mastering{" "}
-                            <span className="text-brand-primary">
-                                {analytics?.bestTag}
+
+                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-text-app leading-tight tracking-tight">
+                            Strongest in{" "}
+                            <span className="text-brand-primary capitalize">
+                                {analytics?.bestTag || "N/A"}
                             </span>{" "}
                             at{" "}
-                            <span className="text-brand-secondary">
-                                {analytics?.avgDifficulty}
+                            <span className="text-brand-secondary kpi-value">
+                                {analytics?.avgDifficulty || "—"}
                             </span>{" "}
-                            Level
-                        </h3>
-                        <p className="text-xs md:text-sm lg:text-base text-muted-app leading-relaxed max-w-2xl opacity-70 group-hover:opacity-100 transition-opacity">
-                            The data indicates reaching a threshold of{" "}
-                            <span className="text-text-app font-bold">
-                                {analytics?.totalSolved}
+                            avg
+                        </h2>
+
+                        <p className="mt-3 text-xs sm:text-sm md:text-base text-muted-app leading-relaxed max-w-2xl">
+                            <span className="text-text-app font-semibold kpi-value">
+                                {analytics?.totalSolved ?? 0}
                             </span>{" "}
-                            successful executions. Your focus on high-accuracy
-                            problem solving shows structured growth toward the
-                            next rating milestone.
+                            unique problems solved with{" "}
+                            <span className="text-text-app font-semibold kpi-value">
+                                {analytics?.accuracy ?? 0}%
+                            </span>{" "}
+                            accuracy across{" "}
+                            <span className="text-text-app font-semibold kpi-value">
+                                {ratingHistory.length}
+                            </span>{" "}
+                            rated contests.
                         </p>
-                        <div className="mt-4 md:mt-8 flex items-center gap-4 md:gap-6">
-                            <div className="space-y-1">
-                                <p className="text-[9px] font-black text-muted-app/40 uppercase tracking-widest">
-                                    Top Efficiency
-                                </p>
-                                <p className="text-xs md:text-sm font-display font-bold text-text-app">
-                                    {analytics?.peakHour}
-                                </p>
+                    </div>
+
+                    <div className="relative z-10 mt-6 pt-5 border-t border-white/8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                        <div className="space-y-0.5">
+                            <p className="text-[10px] font-semibold text-muted-app/75 uppercase tracking-wider flex items-center gap-1.5">
+                                <Clock size={11} className="text-brand-primary" />
+                                Peak Hour
+                            </p>
+                            <p className="text-sm font-display font-semibold text-text-app kpi-value">
+                                {analytics?.peakHour ?? "—"}
+                            </p>
+                        </div>
+                        <div className="hidden sm:block w-px h-7 bg-white/10" />
+                        <div className="space-y-0.5">
+                            <p className="text-[10px] font-semibold text-muted-app/75 uppercase tracking-wider flex items-center gap-1.5">
+                                <Target size={11} className="text-brand-secondary" />
+                                Top Tag
+                            </p>
+                            <p className="text-sm font-display font-semibold text-text-app capitalize">
+                                {analytics?.bestTag || "N/A"}
+                            </p>
+                        </div>
+                        <div className="hidden sm:block w-px h-7 bg-white/10" />
+                        <div className="space-y-0.5">
+                            <p className="text-[10px] font-semibold text-muted-app/75 uppercase tracking-wider flex items-center gap-1.5">
+                                <TrendingUp size={11} className="text-emerald-400" />
+                                Next Goal
+                            </p>
+                            <p className="text-sm font-display font-semibold text-text-app kpi-value">
+                                {nextMilestone} RP
+                            </p>
+                        </div>
+                    </div>
+                </Card>
+
+                <div className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4">
+                    <Card className="p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div className="relative z-10">
+                            <div className="flex items-center justify-between mb-3">
+                                <span className="text-[10px] font-bold text-brand-primary uppercase tracking-[0.16em]">
+                                    Current Rank
+                                </span>
+                                <div className="w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center text-brand-primary shrink-0">
+                                    <Zap size={14} />
+                                </div>
                             </div>
-                            <div className="w-px h-8 bg-white/5" />
-                            <div className="space-y-1">
-                                <p className="text-[9px] font-black text-muted-app/40 uppercase tracking-widest">
-                                    Problem Domain
-                                </p>
-                                <p className="text-xs md:text-sm font-display font-bold text-text-app">
-                                    {analytics?.bestTag}
-                                </p>
-                            </div>
+                            <p className="text-xl sm:text-2xl font-display font-bold text-text-app leading-tight kpi-value">
+                                {user.rating ?? "Unrated"}
+                            </p>
+                            <p className="text-xs text-muted-app mt-1 capitalize">
+                                {user.rank || "Unranked"}
+                            </p>
                         </div>
                     </Card>
 
-                    <div className="xl:col-span-4 grid grid-cols-2 xl:grid-cols-1 gap-3 md:gap-6">
-                        <Card className="p-3 md:p-8 flex flex-col justify-center relative overflow-hidden group">
-                            <div className="absolute -right-4 -bottom-4 opacity-[0.03] group-hover:opacity-[0.08] transition-all duration-700">
-                                <Zap
-                                    size={100}
-                                    className="text-brand-primary"
-                                />
+                    <Card className="p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden">
+                        <div className="relative z-10">
+                            <div className="flex items-center justify-between mb-3">
+                                <span className="text-[10px] font-bold text-brand-secondary uppercase tracking-[0.16em]">
+                                    Peak Record
+                                </span>
+                                <div className="w-8 h-8 rounded-lg bg-brand-secondary/10 border border-brand-secondary/20 flex items-center justify-center text-brand-secondary shrink-0">
+                                    <Shield size={14} />
+                                </div>
                             </div>
-                            <div className="relative z-10">
-                                <h4 className="text-[8px] md:text-[10px] font-black text-brand-primary uppercase tracking-widest mb-1.5 md:mb-4">
-                                    Streak Status
-                                </h4>
-                                <p className="text-sm sm:text-lg md:text-2xl font-display font-bold text-text-app mb-0.5 md:mb-1 leading-tight">
-                                    Consistent Athlete
-                                </p>
-                                <p className="text-[9px] md:text-[11px] text-muted-app font-medium leading-normal">
-                                    Maintained activity over the last quarter
-                                </p>
-                            </div>
-                        </Card>
-                        <Card className="p-3 md:p-8 flex flex-col justify-center relative overflow-hidden group">
-                            <div className="absolute -right-4 -bottom-4 opacity-[0.03] group-hover:opacity-[0.08] transition-all duration-700">
-                                <Shield
-                                    size={100}
-                                    className="text-brand-secondary"
-                                />
-                            </div>
-                            <div className="relative z-10">
-                                <h4 className="text-[8px] md:text-[10px] font-black text-brand-secondary uppercase tracking-widest mb-1.5 md:mb-4">
-                                    Historical Guard
-                                </h4>
-                                <p className="text-sm sm:text-lg md:text-2xl font-display font-bold text-text-app mb-0.5 md:mb-1 leading-tight">
-                                    Peak {user.maxRating}
-                                </p>
-                                <p className="text-[9px] md:text-[11px] text-muted-app font-medium leading-normal">
-                                    Securing {user.maxRank || "Expert"} status
-                                    records
-                                </p>
-                            </div>
-                        </Card>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-4 md:gap-6">
-                    <Card className="p-4 md:p-5 border border-white/10 bg-linear-to-br from-white/10 via-white/5 to-transparent shadow-[0_14px_34px_rgba(0,0,0,0.12)] backdrop-blur-md">
-                        <div className="flex items-center justify-between mb-4">
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.24em] text-muted-app/70">
-                                    Performance Pulse
-                                </p>
-                                <h4 className="text-base md:text-lg font-display font-bold text-text-app mt-1 leading-snug">
-                                    A sharper read on your current momentum
-                                </h4>
-                            </div>
-                            <div className="rounded-full bg-brand-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-brand-primary">
-                                Live
-                            </div>
+                            <p className="text-xl sm:text-2xl font-display font-bold text-text-app leading-tight kpi-value">
+                                {user.maxRating ?? "—"}
+                            </p>
+                            <p className="text-xs text-muted-app mt-1 capitalize">
+                                Best: {user.maxRank || "Unranked"}
+                            </p>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-[1.15rem] border border-white/10 bg-white/5 p-3">
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/60">
+                    </Card>
+                </div>
+            </div>
+
+            {/* Performance Snapshot + AI Next Move */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 items-stretch">
+                <Card className="lg:col-span-7 p-5 sm:p-6">
+                    <div className="relative z-10">
+                        <div className="flex items-center justify-between gap-3 mb-4">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-app/75">
+                                    Performance Snapshot
+                                </p>
+                                <h3 className="text-base sm:text-lg font-display font-bold text-text-app mt-0.5">
+                                    Key signals from recent activity
+                                </h3>
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-emerald-400">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                Live
+                            </span>
+                        </div>
+                        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+                            <div className="rounded-xl border border-white/8 bg-white/3 p-3.5">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-app/75">
                                     Momentum
                                 </p>
-                                <p className="mt-1 text-sm font-bold text-text-app">
+                                <p className="mt-1 text-sm font-semibold text-text-app">
                                     {Number(analytics?.maxDelta ?? 0) > 0
                                         ? "Rising"
                                         : "Steady"}
                                 </p>
-                                <p className="mt-1 text-[10px] text-muted-app/70">
+                                <p className="mt-0.5 text-[11px] text-muted-app/75 kpi-value">
                                     {analytics?.maxDelta
                                         ? `Best gain +${analytics.maxDelta}`
-                                        : "No sharp swings yet"}
+                                        : "No big swings yet"}
                                 </p>
                             </div>
-                            <div className="rounded-[1.15rem] border border-white/10 bg-white/5 p-3">
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/60">
+                            <div className="rounded-xl border border-white/8 bg-white/3 p-3.5">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-app/75">
                                     Accuracy
                                 </p>
-                                <p className="mt-1 text-sm font-bold text-text-app">
+                                <p className="mt-1 text-sm font-semibold text-text-app kpi-value">
                                     {analytics?.accuracy ?? 0}%
                                 </p>
-                                <p className="mt-1 text-[10px] text-muted-app/70">
-                                    Precision in your recent solving rhythm
+                                <p className="mt-0.5 text-[11px] text-muted-app/75">
+                                    Accepted vs total submissions
                                 </p>
                             </div>
-                            <div className="rounded-[1.15rem] border border-white/10 bg-white/5 p-3">
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/60">
+                            <div className="rounded-xl border border-white/8 bg-white/3 p-3.5">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-app/75">
                                     Focus Topic
                                 </p>
-                                <p className="mt-1 text-sm font-bold text-text-app">
+                                <p className="mt-1 text-sm font-semibold text-text-app capitalize">
                                     {focusTopic}
                                 </p>
-                                <p className="mt-1 text-[10px] text-muted-app/70">
-                                    Your strongest recurring domain
+                                <p className="mt-0.5 text-[11px] text-muted-app/75">
+                                    Strongest recurring tag
                                 </p>
                             </div>
-                            <div className="rounded-[1.15rem] border border-white/10 bg-white/5 p-3">
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/60">
+                            <div className="rounded-xl border border-white/8 bg-white/3 p-3.5">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-app/75">
                                     Peak Window
                                 </p>
-                                <p className="mt-1 text-sm font-bold text-text-app">
+                                <p className="mt-1 text-sm font-semibold text-text-app kpi-value">
                                     {analytics?.peakHour || "—"}
                                 </p>
-                                <p className="mt-1 text-[10px] text-muted-app/70">
-                                    Best hour for serious practice
+                                <p className="mt-0.5 text-[11px] text-muted-app/75">
+                                    Most active solving hour
                                 </p>
                             </div>
                         </div>
-                    </Card>
+                    </div>
+                </Card>
 
-                    <Card className="p-4 md:p-5 border border-white/10 bg-linear-to-br from-brand-primary/8 via-white/5 to-transparent shadow-[0_14px_34px_rgba(0,0,0,0.12)] backdrop-blur-md">
-                        <div className="flex items-center justify-between mb-3">
-                            <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.24em] text-muted-app/70">
-                                    AI Signal
-                                </p>
-                                <h4 className="text-base font-display font-bold text-text-app mt-1">
-                                    Next move
-                                </h4>
+                <Card className="lg:col-span-5 p-5 sm:p-6 bg-linear-to-br from-brand-secondary/8 via-card-app/75 to-transparent flex flex-col justify-between">
+                    <div className="relative z-10 flex flex-col h-full justify-between gap-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <div className="w-8 h-8 rounded-lg bg-brand-secondary/10 border border-brand-secondary/20 flex items-center justify-center text-brand-secondary shrink-0">
+                                    <Sparkles size={15} />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-app/75 leading-none">
+                                        AI Coaching
+                                    </p>
+                                    <h3 className="text-base font-display font-bold text-text-app mt-1 leading-none">
+                                        Next Move
+                                    </h3>
+                                </div>
                             </div>
-                            <div className="rounded-full bg-brand-secondary/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-brand-secondary">
-                                Smart
-                            </div>
+                            <span className="rounded-full bg-brand-secondary/10 border border-brand-secondary/20 px-2.5 py-0.5 text-[10px] font-semibold text-brand-secondary">
+                                Insight
+                            </span>
                         </div>
-                        <div className="rounded-[1.15rem] border border-white/10 bg-white/5 p-3">
+
+                        <div className="rounded-xl border border-white/8 bg-white/3 p-4 flex-1">
                             {loadingInsights ? (
-                                <p className="text-sm font-medium text-muted-app">
-                                    Synthesizing your profile...
-                                </p>
+                                <div className="space-y-2 animate-pulse">
+                                    <div className="h-3 w-28 rounded bg-white/10" />
+                                    <div className="h-4 w-full rounded bg-white/8" />
+                                    <div className="h-4 w-4/5 rounded bg-white/8" />
+                                </div>
                             ) : (
                                 <>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-app/60">
-                                        {(
-                                            aiInsights[0]?.title ||
-                                            "Strategic Edge"
-                                        ).toUpperCase()}
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-secondary">
+                                        {aiInsights[0]?.title || "Strategic Edge"}
                                     </p>
-                                    <p className="mt-2 text-sm font-semibold text-text-app leading-relaxed">
+                                    <p className="mt-2 text-xs sm:text-sm font-medium text-text-app/95 leading-relaxed">
                                         {aiInsights[0]?.desc ||
-                                            `Your next best move is to practice ${focusTopic} problems around ${nextMilestone} RP.`}
+                                            `Practice ${focusTopic} problems around ${nextMilestone} RP to build consistency.`}
                                     </p>
                                 </>
                             )}
                         </div>
-                        <div className="mt-3 flex items-center justify-between rounded-[1.15rem] border border-brand-primary/10 bg-brand-primary/5 px-3 py-3">
-                            <div>
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/60">
-                                    Suggested focus
+
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-primary/15 bg-brand-primary/6 px-3.5 py-2.5">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-app/75">
+                                    Suggested Focus
                                 </p>
-                                <p className="mt-0.5 text-sm font-bold text-text-app">
-                                    {focusTopic} • {analytics?.accuracy ?? 0}%
-                                    accuracy
+                                <p className="text-xs sm:text-sm font-semibold text-text-app truncate capitalize kpi-value">
+                                    {focusTopic} · {analytics?.accuracy ?? 0}% accuracy
                                 </p>
                             </div>
-                            <div className="rounded-full bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-brand-primary">
+                            <span className="rounded-full bg-brand-primary/15 border border-brand-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-brand-primary shrink-0">
                                 Ready
-                            </div>
+                            </span>
                         </div>
-                    </Card>
-                </div>
-
-                {/* Grid Stats */}
-                <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
-                    <StatCard
-                        label="Total Solved"
-                        value={analytics?.totalSolved}
-                        subValue="Unique Problems"
-                        icon={CheckCircle2}
-                    />
-                    <StatCard
-                        label="Accuracy"
-                        value={`${analytics?.accuracy}%`}
-                        subValue="Submission Precision"
-                        icon={Zap}
-                        color="bg-orange-500/10 text-orange-500"
-                    />
-                    <StatCard
-                        label="Avg Difficulty"
-                        value={analytics?.avgDifficulty}
-                        subValue="Rating Weight"
-                        icon={Binary}
-                        color="bg-brand-secondary/10 text-brand-secondary"
-                    />
-                    <StatCard
-                        label="Rank Milestone"
-                        value={user.maxRank}
-                        subValue="Historical Peak"
-                        icon={Award}
-                        color="bg-emerald-500/10 text-emerald-500"
-                    />
-                    <div className="col-span-2 sm:col-span-1 lg:col-span-1 xl:col-span-1">
-                        <StatCard
-                            label="Contests"
-                            value={analytics?.contestCount}
-                            subValue="Official Appearances"
-                            icon={Users}
-                            color="bg-blue-500/10 text-blue-500"
-                        />
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
-                    <StatCard
-                        label="Max Delta"
-                        value={
-                            analytics?.maxDelta != null &&
-                            analytics.maxDelta > 0
-                                ? `+${analytics.maxDelta}`
-                                : (analytics?.maxDelta ?? "-")
-                        }
-                        subValue="Highest Gain"
-                        icon={TrendingUp}
-                        color="bg-emerald-500/10 text-emerald-500"
-                    />
-                    <StatCard
-                        label="Min Delta"
-                        value={analytics?.minDelta}
-                        subValue="Deepest Drop"
-                        icon={TrendingUp}
-                        trend="down"
-                        color="bg-red-500/10 text-red-500"
-                    />
-                    <div className="col-span-2 md:col-span-1">
-                        <StatCard
-                            label="Success Rate"
-                            value={`${analytics?.deltaSuccessRate}%`}
-                            subValue="Positive Delta %"
-                            icon={TrendingUp}
-                            color="bg-brand-primary/10 text-brand-primary"
-                        />
-                    </div>
-                </div>
-
-                {/* Main Rating Evolution */}
-                <Card className="p-5 md:p-10 shadow-2xl relative overflow-visible!">
-                    <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between mb-6 md:mb-10">
-                        <div>
-                            <h3 className="text-lg md:text-2xl font-display font-bold text-text-app tracking-tight">
-                                Rating History
-                            </h3>
-                            <p className="text-[11px] font-mono text-muted-app/75 mt-1">
-                                Rating changes across {ratingHistory.length} contests
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
-                            <div className="flex -space-x-2">
-                                {[1, 2, 3, 4].map((i) => (
-                                    <div
-                                        key={i}
-                                        className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-white/5 border-2 border-bg-app flex items-center justify-center"
-                                    >
-                                        <Trophy
-                                            size={10}
-                                            className="text-brand-primary"
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="px-2.5 py-1 bg-brand-primary/5 border border-brand-primary/10 rounded-full flex items-center gap-1.5">
-                                <RefreshCcw
-                                    size={8}
-                                    className="text-brand-primary"
-                                />
-                                <span className="text-[10px] font-semibold text-brand-primary tracking-wider uppercase">
-                                    Live Data
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="h-55 sm:h-80 md:h-112.5">
-                        <RatingChart data={ratingHistory} />
                     </div>
                 </Card>
+            </div>
 
-                {/* Activity Matrix with Context */}
-                <Card className="p-4 md:p-8 relative overflow-visible! rounded-[1.75rem] border border-white/10 bg-linear-to-br from-white/10 via-white/5 to-transparent shadow-[0_18px_45px_rgba(0,0,0,0.16)] backdrop-blur-xl">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6 md:mb-8 relative z-10">
-                        <div>
-                            <h3 className="text-xl md:text-2xl font-display font-bold text-text-app">
-                                Solving Activity
-                            </h3>
-                            <p className="text-[11px] font-mono text-muted-app/75 mt-1">
-                                Pick a date to inspect your daily submissions
-                            </p>
-                        </div>
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:justify-end">
-                            <label className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-muted-app/70">
-                                <Calendar
-                                    size={12}
-                                    className="text-brand-primary"
-                                />
-                                <input
-                                    type="date"
-                                    value={heatmapAnchor}
-                                    onChange={(e) =>
-                                        setHeatmapAnchor(e.target.value)
-                                    }
-                                    className="min-w-27.5 bg-transparent text-[10px] font-black text-text-app outline-none"
-                                />
-                            </label>
-                            <select
-                                value={heatmapRange}
-                                onChange={(e) =>
-                                    setHeatmapRange(
-                                        e.target.value as
-                                            | "30"
-                                            | "90"
-                                            | "180"
-                                            | "365",
-                                    )
-                                }
-                                className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-muted-app outline-none"
-                            >
-                                <option value="30">30D</option>
-                                <option value="90">90D</option>
-                                <option value="180">180D</option>
-                                <option value="365">1Y</option>
-                            </select>
-                        </div>
+            {/* KPI Stat Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
+                <StatCard
+                    label="Total Solved"
+                    value={analytics?.totalSolved}
+                    subValue="Unique Problems"
+                    icon={CheckCircle2}
+                />
+                <StatCard
+                    label="Accuracy"
+                    value={`${analytics?.accuracy ?? 0}%`}
+                    subValue="Accepted Rate"
+                    icon={Zap}
+                    color="bg-orange-500/10 text-orange-400"
+                />
+                <StatCard
+                    label="Avg Difficulty"
+                    value={analytics?.avgDifficulty}
+                    subValue="Problem Rating"
+                    icon={Binary}
+                    color="bg-brand-secondary/10 text-brand-secondary"
+                />
+                <StatCard
+                    label="Best Rank"
+                    value={user.maxRank}
+                    subValue="Historical Peak"
+                    icon={Award}
+                    color="bg-emerald-500/10 text-emerald-400"
+                />
+                <div className="col-span-2 md:col-span-1">
+                    <StatCard
+                        label="Contests"
+                        value={analytics?.contestCount}
+                        subValue="Rated Rounds"
+                        icon={Users}
+                        color="bg-blue-500/10 text-blue-400"
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+                <StatCard
+                    label="Max Delta"
+                    value={maxDeltaValue}
+                    subValue="Highest Gain"
+                    icon={TrendingUp}
+                    trend="up"
+                    color="bg-emerald-500/10 text-emerald-400"
+                />
+                <StatCard
+                    label="Min Delta"
+                    value={analytics?.minDelta}
+                    subValue="Deepest Drop"
+                    icon={TrendingUp}
+                    trend="down"
+                    color="bg-rose-500/10 text-rose-400"
+                />
+                <div className="col-span-2 md:col-span-1">
+                    <StatCard
+                        label="Success Rate"
+                        value={`${analytics?.deltaSuccessRate ?? 0}%`}
+                        subValue="Positive Contests"
+                        icon={TrendingUp}
+                        color="bg-brand-primary/10 text-brand-primary"
+                    />
+                </div>
+            </div>
+
+            {/* Rating History Chart */}
+            <Card className="p-4 sm:p-6 md:p-8 relative overflow-visible!">
+                <div className="relative z-10 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between mb-5 md:mb-7 pb-4 border-b border-white/8">
+                    <div>
+                        <h3 className="text-lg md:text-2xl font-display font-bold text-text-app tracking-tight">
+                            Rating History
+                        </h3>
+                        <p className="text-xs font-mono text-muted-app/75 mt-1 kpi-value">
+                            {ratingHistory.length} rated contests
+                        </p>
                     </div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-brand-primary/10 border border-brand-primary/20 rounded-full text-[10px] font-semibold text-brand-primary uppercase tracking-wider">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
+                        Live Data
+                    </span>
+                </div>
+                <div className="relative z-10 h-60 sm:h-72 md:h-96 min-w-0">
+                    <RatingChart data={ratingHistory} />
+                </div>
+            </Card>
+
+            {/* Activity Heatmap */}
+            <Card className="p-4 sm:p-6 md:p-8 relative overflow-visible!">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-5 md:mb-7 pb-4 border-b border-white/8 relative z-10">
+                    <div>
+                        <h3 className="text-lg md:text-2xl font-display font-bold text-text-app tracking-tight">
+                            Solving Activity
+                        </h3>
+                        <p className="text-xs font-mono text-muted-app/75 mt-1">
+                            Pick a date to inspect your daily submissions
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/4 px-3 py-1.5 text-xs text-muted-app hover:border-white/20 transition-colors">
+                            <Calendar size={13} className="text-brand-primary shrink-0" />
+                            <input
+                                type="date"
+                                value={heatmapAnchor}
+                                onChange={(e) => setHeatmapAnchor(e.target.value)}
+                                className="min-w-28 bg-transparent text-xs font-mono font-medium text-text-app outline-none"
+                            />
+                        </label>
+                        <select
+                            value={heatmapRange}
+                            onChange={(e) =>
+                                setHeatmapRange(
+                                    e.target.value as "30" | "90" | "180" | "365",
+                                )
+                            }
+                            className="rounded-xl border border-white/10 bg-white/4 px-3 py-1.5 text-xs font-mono font-semibold text-text-app outline-none hover:border-white/20 transition-colors cursor-pointer"
+                        >
+                            <option value="30">30 Days</option>
+                            <option value="90">90 Days</option>
+                            <option value="180">180 Days</option>
+                            <option value="365">1 Year</option>
+                        </select>
+                    </div>
+                </div>
+                <div className="relative z-10 min-w-0">
                     <ActivityHeatmap
                         submissions={submissions}
                         anchorDate={heatmapAnchor}
                         rangeDays={parseInt(heatmapRange)}
                     />
-                </Card>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-                    <Card className="p-4 md:p-8 lg:col-span-3">
-                        <div className="flex items-center gap-3 mb-6 md:mb-8 text-text-app">
-                            <div className="p-2 bg-brand-primary/10 rounded-lg text-brand-primary">
-                                <Calendar size={20} />
-                            </div>
-                            <div>
-                                <h3 className="text-lg md:text-xl font-display font-bold">
-                                    Upcoming Contests
-                                </h3>
-                                <p className="text-[10px] font-mono text-muted-app uppercase tracking-[0.2em] mt-1 opacity-50">
-                                    Scheduled official rounds
-                                </p>
-                            </div>
-                        </div>
-                        <UpcomingContests />
-                    </Card>
                 </div>
-            </div>
-        </>
+            </Card>
+
+            {/* Upcoming Contests */}
+            <Card className="p-4 sm:p-6 md:p-8">
+                <div className="relative z-10">
+                    <div className="flex items-center gap-3 mb-5 pb-4 border-b border-white/8">
+                        <div className="w-9 h-9 rounded-xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center text-brand-primary shrink-0">
+                            <Calendar size={16} />
+                        </div>
+                        <div>
+                            <h3 className="text-base sm:text-lg font-display font-bold text-text-app leading-tight">
+                                Upcoming Contests
+                            </h3>
+                            <p className="text-xs text-muted-app/75">
+                                Official Codeforces schedule
+                            </p>
+                        </div>
+                    </div>
+                    <UpcomingContests />
+                </div>
+            </Card>
+        </div>
     );
 }
 

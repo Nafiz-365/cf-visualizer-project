@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Contest } from "../types";
 import { CodeforcesService } from "../services/codeforces";
 import { Calendar, Clock, ExternalLink } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { cn } from "../lib/utils";
 
 export function UpcomingContests() {
@@ -31,95 +31,104 @@ export function UpcomingContests() {
         loadContests();
     }, []);
 
-    if (loading)
+    if (loading) {
         return (
-            <div className="space-y-3">
-                <div className="h-4 w-24 bg-white/5 animate-pulse rounded" />
-                {[1, 2].map((i) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {[1, 2, 3, 4].map((i) => (
                     <div
                         key={i}
-                        className="h-20 bg-white/5 animate-pulse rounded-2xl"
+                        className="h-24 bg-white/5 animate-pulse rounded-xl border border-white/5"
                     />
                 ))}
             </div>
         );
+    }
 
-    if (!contests.length) return null;
+    if (!contests.length) {
+        return (
+            <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 px-4 py-10 text-center">
+                <Calendar
+                    size={22}
+                    className="mx-auto text-muted-app/45 mb-2"
+                />
+                <p className="text-sm font-medium text-text-app">
+                    No upcoming contests found
+                </p>
+                <p className="text-xs text-muted-app/75 mt-1">
+                    Check back later for the latest Codeforces schedule.
+                </p>
+            </div>
+        );
+    }
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-4">
-                <Calendar size={16} className="text-cyan-400 animate-pulse" />
-                <h3 className="text-[10px] font-mono font-black text-cyan-400 uppercase tracking-[0.2em] shadow-cyan-400/20 drop-shadow-md">
-                    Mission Calendar
-                </h3>
-            </div>
-
-            <div className="space-y-3">
-                {contests.map((contest) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {contests.map((contest) => {
+                const isLive = contest.phase === "CODING";
+                return (
                     <a
                         key={contest.id}
                         href={`https://codeforces.com/contests/${contest.id}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block group relative"
+                        className="block group min-w-0"
                     >
-                        <div className="absolute inset-0 bg-linear-to-r from-cyan-500/0 via-cyan-500/5 to-cyan-500/0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
-                        <div className="glass p-4 rounded-[1.2rem] border border-white/5 bg-white/2 hover:bg-cyan-500/5 transition-all duration-500 group-hover:-translate-y-0.5 group-hover:border-cyan-500/30 group-hover:shadow-[0_0_20px_rgba(34,211,238,0.15)] relative overflow-hidden z-10">
-                            <div className="flex items-start justify-between mb-2">
+                        <div className="h-full p-4 rounded-xl border border-white/8 bg-white/3 hover:bg-white/6 hover:border-brand-primary/35 transition-all duration-200 flex flex-col justify-between gap-3">
+                            <div>
+                                <div className="flex items-center justify-between gap-2 mb-2">
+                                    <span
+                                        className={cn(
+                                            "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full border",
+                                            isLive
+                                                ? "bg-rose-500/10 text-rose-400 border-rose-500/25"
+                                                : "bg-brand-primary/10 text-brand-primary border-brand-primary/20",
+                                        )}
+                                    >
+                                        {isLive && (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                                        )}
+                                        {isLive ? "Live Now" : "Scheduled"}
+                                    </span>
+                                    <ExternalLink
+                                        size={13}
+                                        className="text-muted-app/45 group-hover:text-brand-primary transition-colors shrink-0"
+                                    />
+                                </div>
+                                <h4 className="text-sm font-semibold text-text-app group-hover:text-brand-primary transition-colors wrap-break-word whitespace-normal leading-snug">
+                                    {contest.name}
+                                </h4>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/6 text-[11px] text-muted-app font-mono">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="inline-flex items-center gap-1">
+                                        <Clock size={11} />
+                                        {contest.startTimeSeconds &&
+                                            formatDistanceToNow(
+                                                contest.startTimeSeconds * 1000,
+                                                { addSuffix: true },
+                                            )}
+                                    </span>
+                                    <span className="text-muted-app/40">·</span>
+                                    <span className="kpi-value">
+                                        {(contest.durationSeconds / 3600).toFixed(1)}h
+                                    </span>
+                                </div>
                                 <span
                                     className={cn(
-                                        "text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest border",
-                                        contest.phase === "CODING"
-                                            ? "bg-red-500/10 text-red-500 border-red-500/30 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.2)]"
-                                            : "bg-cyan-500/10 text-cyan-400 border-cyan-500/30",
+                                        "text-[10px] font-sans font-semibold",
+                                        isLive
+                                            ? "text-rose-400"
+                                            : "text-brand-primary",
                                     )}
                                 >
-                                    {contest.phase === "CODING"
-                                        ? "LIVE NOW"
-                                        : "SCHEDULED"}
-                                </span>
-                                <ExternalLink
-                                    size={12}
-                                    className="text-cyan-400/50 opacity-0 group-hover:opacity-100 transition-all group-hover:scale-110 group-hover:text-cyan-400"
-                                />
-                            </div>
-                            <h4 className="text-xs font-bold text-text-app mb-2 leading-tight group-hover:text-cyan-400 transition-colors wrap-break-word whitespace-normal font-display tracking-wide">
-                                {contest.name}
-                            </h4>
-                            <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted-app font-mono font-medium">
-                                <div className="flex items-center gap-1">
-                                    <Clock size={10} />
-                                    {contest.startTimeSeconds &&
-                                        formatDistanceToNow(
-                                            contest.startTimeSeconds * 1000,
-                                            { addSuffix: true },
-                                        )}
-                                </div>
-                                <div className="w-1 h-1 rounded-full bg-white/10" />
-                                <div>
-                                    {(contest.durationSeconds / 3600).toFixed(
-                                        1,
-                                    )}
-                                    h
-                                </div>
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[9px] text-muted-app/70">
-                                <span>
-                                    {contest.phase === "CODING"
-                                        ? "Live now — jump in"
-                                        : "Good prep window"}
-                                </span>
-                                <span className="font-semibold text-cyan-400">
-                                    {contest.phase === "CODING"
-                                        ? "INFILTRATE"
-                                        : "PREPARE"}
+                                    {isLive ? "Join Now →" : "Open →"}
                                 </span>
                             </div>
                         </div>
                     </a>
-                ))}
-            </div>
+                );
+            })}
         </div>
     );
 }
