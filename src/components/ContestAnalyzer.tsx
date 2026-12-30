@@ -1,18 +1,12 @@
 import React, { useState, useMemo } from "react";
 import { Card } from "./ui/Card";
-import { Button } from "./ui/Button";
 import { RatingChange, Submission, Problem } from "../types";
-import { CodeforcesService } from "../services/codeforces";
-import { motion, AnimatePresence } from "motion/react";
 import { AIContestDebrief } from "./AIContestDebrief";
 import {
     Trophy,
-    Calendar,
     CheckCircle2,
     XCircle,
     Clock,
-    Zap,
-    TrendingUp,
     ChevronDown,
     ArrowUpRight,
     Award,
@@ -20,15 +14,6 @@ import {
     BarChart3,
 } from "lucide-react";
 import { cn } from "../lib/utils";
-import {
-    ResponsiveContainer,
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    Tooltip,
-    CartesianGrid,
-} from "recharts";
 
 interface ContestAnalyzerProps {
     ratingHistory: RatingChange[];
@@ -47,7 +32,7 @@ function ContestAnalyzerImpl({
 }: ContestAnalyzerProps) {
     const [selectedContestId, setSelectedContestId] = useState<string>("");
 
-    // Pre-select first contest if available
+    // Pre-select the latest rated contest
     React.useEffect(() => {
         if (ratingHistory.length > 0 && !selectedContestId) {
             setSelectedContestId(
@@ -56,7 +41,6 @@ function ContestAnalyzerImpl({
         }
     }, [ratingHistory, selectedContestId]);
 
-    // Active contest details
     const activeContest = useMemo(() => {
         if (!selectedContestId) return null;
         return (
@@ -66,7 +50,6 @@ function ContestAnalyzerImpl({
         );
     }, [selectedContestId, ratingHistory]);
 
-    // Submissions for this contest
     const contestSubmissions = useMemo(() => {
         if (!selectedContestId) return [];
         return submissions
@@ -80,7 +63,6 @@ function ContestAnalyzerImpl({
             .sort((a, b) => a.creationTimeSeconds - b.creationTimeSeconds);
     }, [selectedContestId, submissions]);
 
-    // Pace and Verdict Trail Analysis
     const analysis = useMemo(() => {
         if (!activeContest) return null;
 
@@ -100,7 +82,6 @@ function ContestAnalyzerImpl({
             if (sub.verdict === "OK") {
                 if (!current.ok) {
                     current.ok = true;
-                    // Use relativeTimeSeconds if available, else fallback to creation time delta
                     if (
                         sub.relativeTimeSeconds !== undefined &&
                         sub.relativeTimeSeconds >= 0
@@ -115,10 +96,8 @@ function ContestAnalyzerImpl({
                         );
                     }
                 }
-            } else {
-                if (!current.ok) {
-                    current.attemptsBefore++;
-                }
+            } else if (!current.ok) {
+                current.attemptsBefore++;
             }
         });
 
@@ -144,7 +123,6 @@ function ContestAnalyzerImpl({
         };
     }, [activeContest, contestSubmissions]);
 
-    // All solved problems in this contest (including practice)
     const allSolvedProblemsInContest = useMemo(() => {
         const solved = new Set<string>();
         submissions.forEach((s) => {
@@ -158,163 +136,181 @@ function ContestAnalyzerImpl({
         return solved;
     }, [submissions, selectedContestId]);
 
-    // Upsolve Calibration - find all problems in this contest that they didn't solve during/after
-    const upsolveProblems = useMemo(() => {
+    const contestProblemsInProblemset = useMemo(() => {
         if (!selectedContestId) return [];
+        return problemset.filter(
+            (p) => p.contestId?.toString() === selectedContestId,
+        );
+    }, [selectedContestId, problemset]);
 
-        // Filter problemset for this contest
-        return problemset
-            .filter((p) => p.contestId?.toString() === selectedContestId)
+    const upsolveProblems = useMemo(() => {
+        return contestProblemsInProblemset
             .filter((p) => !allSolvedProblemsInContest.has(p.index))
             .sort((a, b) => (a.rating || 0) - (b.rating || 0));
-    }, [selectedContestId, problemset, allSolvedProblemsInContest]);
+    }, [contestProblemsInProblemset, allSolvedProblemsInContest]);
 
     if (ratingHistory.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-                <Trophy size={48} className="text-muted-app opacity-20 mb-4" />
-                <h3 className="text-sm font-black uppercase tracking-widest text-muted-app mb-1">
-                    No Rated Contest History Found
-                </h3>
-                <p className="text-[11px] text-muted-app max-w-sm">
-                    This profile has not participated in any rated Codeforces
-                    rounds yet. Register and compete to unlock contest insights!
-                </p>
-            </div>
+            <Card className="p-10 sm:p-14 flex flex-col items-center justify-center text-center">
+                <div className="relative z-10 flex flex-col items-center">
+                    <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                        <Trophy size={24} className="text-muted-app/60" />
+                    </div>
+                    <h3 className="text-lg font-display font-bold text-text-app mb-1.5">
+                        No rated contests yet
+                    </h3>
+                    <p className="text-sm text-muted-app max-w-sm leading-relaxed">
+                        This profile hasn&apos;t competed in any rated
+                        Codeforces rounds yet.
+                    </p>
+                </div>
+            </Card>
         );
     }
 
-    return (
-        <div className="space-y-5 md:space-y-6 max-w-6xl mx-auto">
-            {/* Header with Selection Dropdown */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 md:pb-5 border-b border-white/5">
-                <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-brand-primary/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-brand-primary">
-                        <Trophy size={12} />
-                        Round-by-Round Diagnostics
-                    </div>
-                    <h2 className="text-xl md:text-3xl font-display font-black text-text-app">
-                        Analyze Any Contest You Participated In
-                    </h2>
-                </div>
+    const delta = activeContest
+        ? activeContest.newRating - activeContest.oldRating
+        : 0;
+    const deltaLabel = delta > 0 ? `+${delta}` : `${delta}`;
+    const deltaColor =
+        delta > 0
+            ? "text-emerald-400"
+            : delta < 0
+              ? "text-rose-400"
+              : "text-muted-app";
+    const shiftStatus =
+        delta > 0 ? "Gained" : delta < 0 ? "Dropped" : "Unchanged";
 
-                <div className="relative shrink-0 w-full md:w-80">
-                    <select
-                        value={selectedContestId}
-                        onChange={(e) => setSelectedContestId(e.target.value)}
-                        className="w-full bg-white/5 border border-white/10 rounded-2xl py-3 px-4 outline-none focus:border-brand-primary/50 text-xs font-bold text-text-app appearance-none"
-                    >
-                        {ratingHistory
-                            .slice()
-                            .reverse()
-                            .map((c) => (
-                                <option
-                                    key={c.contestId}
-                                    value={c.contestId}
-                                    className="bg-bg-app"
-                                >
-                                    #{c.contestId} -{" "}
-                                    {c.contestName.substring(0, 36)}...
-                                </option>
-                            ))}
-                    </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-muted-app">
-                        <ChevronDown size={14} />
+    return (
+        <div className="space-y-5 md:space-y-6">
+            {/* Header Bento + Contest Picker */}
+            <div className="rounded-3xl border border-white/10 bg-linear-to-br from-brand-primary/10 via-card-app/75 to-brand-secondary/8 backdrop-blur-2xl p-5 sm:p-6 relative overflow-hidden shadow-[0_12px_40px_-18px_rgba(0,0,0,0.65)]">
+                <div className="absolute -top-24 -right-24 w-72 h-72 bg-brand-primary/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
+                    <div className="min-w-0">
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand-primary/20 bg-brand-primary/10 mb-3">
+                            <Trophy size={11} className="text-brand-primary" />
+                            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-brand-primary font-bold">
+                                Contest Analyzer
+                            </span>
+                        </div>
+                        <h2 className="text-2xl md:text-3xl font-display font-bold text-text-app tracking-tight">
+                            Round Breakdown
+                        </h2>
+                        <p className="text-xs sm:text-sm text-muted-app mt-1.5 leading-relaxed max-w-xl">
+                            Pick any rated contest to inspect solve timing,
+                            submission history, AI debrief, and upsolve picks.
+                        </p>
+                    </div>
+
+                    <div className="relative shrink-0 w-full xl:w-96">
+                        <select
+                            aria-label="Select contest"
+                            value={selectedContestId}
+                            onChange={(e) =>
+                                setSelectedContestId(e.target.value)
+                            }
+                            className="w-full bg-white/5 border border-white/10 hover:border-white/20 focus:border-brand-primary/50 rounded-xl py-3 pl-4 pr-10 outline-none text-xs sm:text-sm font-medium text-text-app appearance-none transition-colors cursor-pointer"
+                        >
+                            {ratingHistory
+                                .slice()
+                                .reverse()
+                                .map((c) => (
+                                    <option
+                                        key={c.contestId}
+                                        value={c.contestId}
+                                        className="bg-bg-app text-text-app"
+                                    >
+                                        #{c.contestId} —{" "}
+                                        {c.contestName.length > 44
+                                            ? `${c.contestName.slice(0, 44)}…`
+                                            : c.contestName}
+                                    </option>
+                                ))}
+                        </select>
+                        <ChevronDown
+                            size={16}
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-app"
+                        />
                     </div>
                 </div>
             </div>
 
             {activeContest && (
                 <div className="space-y-5 md:space-y-6">
-                    {/* Row 1: Profile & Battle Stats Card + AI Contest Debrief Card */}
+                    {/* Row 1: Contest Info + AI Contest Debrief */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-stretch">
-                        {/* Contest Core Stats Card */}
-                        <div className="lg:col-span-4 flex">
-                            <Card className="p-5 md:p-6 bg-linear-to-br from-card-app to-white/1 w-full flex flex-col justify-between h-full">
-                                <div className="space-y-4">
+                        <div className="lg:col-span-4 min-w-0 flex">
+                            <Card className="p-5 sm:p-6 w-full flex flex-col justify-between gap-5">
+                                <div className="relative z-10 space-y-4">
                                     <div>
-                                        <p className="text-[9px] uppercase font-black text-brand-primary tracking-widest mb-1">
-                                            Contest Profile #
-                                            {activeContest.contestId}
-                                        </p>
-                                        <h3 className="text-base font-bold text-text-app leading-snug">
+                                        <span className="text-[10px] font-mono font-bold text-brand-primary uppercase tracking-[0.16em]">
+                                            Contest #{activeContest.contestId}
+                                        </span>
+                                        <h3 className="text-base sm:text-lg font-display font-bold text-text-app leading-snug mt-1 wrap-break-word">
                                             {activeContest.contestName}
                                         </h3>
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 sm:gap-4 pt-4 border-t border-white/5 space-y-0">
-                                        <div className="flex sm:flex-col lg:flex-row justify-between sm:items-start lg:items-center gap-1">
-                                            <span className="text-[10px] font-bold text-muted-app uppercase">
-                                                Your Standing
+                                    <div className="space-y-3 pt-4 border-t border-white/8">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs text-muted-app">
+                                                Rank
                                             </span>
-                                            <span className="text-xs font-mono font-black text-text-app">
-                                                Rank #{activeContest.rank}
+                                            <span className="text-sm font-mono font-bold text-text-app kpi-value">
+                                                #{activeContest.rank.toLocaleString()}
                                             </span>
                                         </div>
-                                        <div className="flex sm:flex-col lg:flex-row justify-between sm:items-start lg:items-center gap-1">
-                                            <span className="text-[10px] font-bold text-muted-app uppercase">
-                                                Rating Delta
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs text-muted-app">
+                                                Rating Change
                                             </span>
                                             <span
                                                 className={cn(
-                                                    "text-xs font-mono font-black",
-                                                    activeContest.newRating -
-                                                        activeContest.oldRating >
-                                                        0
-                                                        ? "text-emerald-400"
-                                                        : "text-red-400",
+                                                    "text-sm font-mono font-bold kpi-value",
+                                                    deltaColor,
                                                 )}
                                             >
-                                                {activeContest.newRating -
-                                                    activeContest.oldRating >
-                                                0
-                                                    ? "+"
-                                                    : ""}
-                                                {activeContest.newRating -
-                                                    activeContest.oldRating}
+                                                {deltaLabel}
                                             </span>
                                         </div>
-                                        <div className="flex sm:flex-col lg:flex-row justify-between sm:items-start lg:items-center gap-1">
-                                            <span className="text-[10px] font-bold text-muted-app uppercase">
-                                                Performance Shift
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs text-muted-app">
+                                                Before → After
                                             </span>
-                                            <span className="text-[11px] font-mono font-bold text-muted-app">
-                                                {activeContest.oldRating}{" "}
-                                                <span className="text-[10px] opacity-40 mx-1">
-                                                    →
-                                                </span>{" "}
+                                            <span className="text-xs font-mono font-semibold text-text-app kpi-value">
+                                                {activeContest.oldRating} →{" "}
                                                 {activeContest.newRating}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="pt-4 border-t border-white/5 space-y-3 mt-4">
-                                    <div className="flex items-center gap-3">
+                                <div className="relative z-10 pt-4 border-t border-white/8 space-y-3">
+                                    <div className="flex items-center gap-2">
                                         <Flame
                                             size={14}
-                                            className="text-brand-secondary animate-pulse"
+                                            className="text-brand-secondary"
                                         />
-                                        <h4 className="text-[10px] uppercase tracking-widest font-black text-brand-secondary">
-                                            Battle Statistics
+                                        <h4 className="text-[10px] uppercase tracking-[0.16em] font-bold text-muted-app">
+                                            Round Stats
                                         </h4>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-                                            <p className="text-[8px] uppercase text-muted-app font-bold mb-1">
-                                                Solves
+                                        <div className="p-3.5 rounded-xl bg-white/3 border border-white/8">
+                                            <p className="text-[10px] uppercase tracking-wider text-muted-app/75 font-semibold">
+                                                Solved
                                             </p>
-                                            <p className="text-base font-black text-text-app">
+                                            <p className="text-xl font-display font-bold text-emerald-400 mt-1 kpi-value">
                                                 {analysis?.acceptedCount ?? 0}
                                             </p>
                                         </div>
-                                        <div className="p-3 rounded-xl bg-white/3 border border-white/5">
-                                            <p className="text-[8px] uppercase text-muted-app font-bold mb-1">
-                                                Total Tries
+                                        <div className="p-3.5 rounded-xl bg-white/3 border border-white/8">
+                                            <p className="text-[10px] uppercase tracking-wider text-muted-app/75 font-semibold">
+                                                Submissions
                                             </p>
-                                            <p className="text-base font-black text-text-app">
-                                                {analysis?.totalSubmissions ??
-                                                    0}
+                                            <p className="text-xl font-display font-bold text-text-app mt-1 kpi-value">
+                                                {analysis?.totalSubmissions ?? 0}
                                             </p>
                                         </div>
                                     </div>
@@ -322,323 +318,330 @@ function ContestAnalyzerImpl({
                             </Card>
                         </div>
 
-                        {/* AI Contest Debrief Card */}
-                        <div className="lg:col-span-8 flex">
-                            <Card className="p-5 md:p-6 bg-linear-to-br from-card-app to-white/1 w-full flex flex-col justify-between h-full">
-                                <AIContestDebrief
-                                    ratingHistory={ratingHistory}
-                                    currentRating={userRating}
-                                    handle={userHandle}
-                                    selectedContestId={selectedContestId}
-                                    contestSubmissions={contestSubmissions}
-                                />
+                        <div className="lg:col-span-8 min-w-0 flex">
+                            <Card className="p-5 sm:p-6 w-full flex flex-col justify-between">
+                                <div className="relative z-10 h-full">
+                                    <AIContestDebrief
+                                        ratingHistory={ratingHistory}
+                                        currentRating={userRating}
+                                        handle={userHandle}
+                                        selectedContestId={selectedContestId}
+                                        contestSubmissions={contestSubmissions}
+                                    />
+                                </div>
                             </Card>
                         </div>
                     </div>
 
-                    {/* Row 2: Pace & Submission Trail (Timeline) */}
-                    <Card className="p-5 md:p-6 space-y-5">
-                        <div className="flex items-center justify-between pb-4 border-b border-white/5">
-                            <div className="flex items-center gap-2">
-                                <Clock
-                                    size={16}
-                                    className="text-brand-primary"
-                                />
-                                <h3 className="text-xs uppercase font-black tracking-widest text-text-app">
-                                    Pace & Verdict Trail
+                    {/* Row 2: Round Summary KPIs */}
+                    <Card className="p-5 sm:p-6">
+                        <div className="relative z-10 space-y-4">
+                            <div className="flex items-center gap-2.5 pb-3 border-b border-white/8">
+                                <div className="w-8 h-8 rounded-lg bg-brand-secondary/10 border border-brand-secondary/20 flex items-center justify-center text-brand-secondary shrink-0">
+                                    <BarChart3 size={15} />
+                                </div>
+                                <h3 className="text-sm font-display font-bold text-text-app">
+                                    Round Summary
                                 </h3>
                             </div>
-                            <span className="text-[8px] font-black uppercase text-muted-app tracking-[0.2em]">
-                                Minutes into Contest
-                            </span>
-                        </div>
 
-                        {contestSubmissions.length > 0 ? (
-                            <div className="space-y-6">
-                                {/* Chronological trail visualization */}
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                                    {analysis?.paceData.map((item, idx) => (
-                                        <div
-                                            key={item.problem}
-                                            className={cn(
-                                                "p-4 rounded-2xl border transition-all duration-300 relative overflow-hidden flex flex-col justify-between",
-                                                item.solved
-                                                    ? "bg-emerald-500/5 border-emerald-500/10 hover:border-emerald-500/20"
-                                                    : "bg-red-500/5 border-red-500/10 hover:border-red-500/20",
-                                            )}
-                                        >
-                                            <div className="flex items-center justify-between mb-3">
-                                                <span className="text-xs font-black text-text-app font-mono bg-white/5 px-2.5 py-1 rounded-lg">
-                                                    Problem {item.problem}
-                                                </span>
-                                                {item.solved ? (
-                                                    <CheckCircle2
-                                                        size={14}
-                                                        className="text-emerald-400"
-                                                    />
-                                                ) : (
-                                                    <XCircle
-                                                        size={14}
-                                                        className="text-red-400"
-                                                    />
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                {item.solved ? (
-                                                    <div>
-                                                        <p className="text-[8px] uppercase text-muted-app font-bold">
-                                                            Solved at
-                                                        </p>
-                                                        <p className="text-base font-black text-emerald-400 font-mono">
-                                                            {item.solveTime}m
-                                                        </p>
-                                                    </div>
-                                                ) : (
-                                                    <div>
-                                                        <p className="text-[8px] uppercase text-muted-app font-bold">
-                                                            Verdict
-                                                        </p>
-                                                        <p className="text-sm font-bold text-red-400 font-mono">
-                                                            Unsolved
-                                                        </p>
-                                                    </div>
-                                                )}
-                                                <div className="text-[10px] text-muted-app font-medium">
-                                                    Attempts:{" "}
-                                                    <strong className="text-text-app">
-                                                        {item.attempts}
-                                                    </strong>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                                <div className="p-4 rounded-xl bg-white/3 border border-white/8 space-y-1">
+                                    <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-app/75">
+                                        Final Standing
+                                    </p>
+                                    <p className="text-2xl font-display font-bold text-text-app kpi-value">
+                                        #{activeContest.rank.toLocaleString()}
+                                    </p>
+                                    <p className="text-[11px] text-muted-app/75">
+                                        Official Codeforces final rank
+                                    </p>
                                 </div>
 
-                                {/* List of exact trail logs */}
-                                <div className="space-y-2.5 pt-4 border-t border-white/5">
-                                    <p className="text-[9px] uppercase tracking-wider font-black text-muted-app mb-3">
-                                        Submissions Stream
+                                <div className="p-4 rounded-xl bg-white/3 border border-white/8 space-y-1">
+                                    <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-app/75">
+                                        Rating Outcome
                                     </p>
-                                    <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-2 pr-1">
-                                        {contestSubmissions.map((sub, i) => (
+                                    <p
+                                        className={cn(
+                                            "text-2xl font-display font-bold",
+                                            deltaColor,
+                                        )}
+                                    >
+                                        {shiftStatus}
+                                    </p>
+                                    <p className="text-[11px] text-muted-app/75 kpi-value">
+                                        Changed by {deltaLabel} points from{" "}
+                                        {activeContest.oldRating}
+                                    </p>
+                                </div>
+
+                                <div className="p-4 rounded-xl bg-white/3 border border-white/8 space-y-1">
+                                    <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-app/75">
+                                        Rating Swing
+                                    </p>
+                                    <p className="text-2xl font-display font-bold text-brand-secondary kpi-value">
+                                        {Math.abs(delta)} RP
+                                    </p>
+                                    <p className="text-[11px] text-muted-app/75">
+                                        Absolute rating movement in this round
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+
+                    {/* Row 3: Solve Timeline & Submissions */}
+                    <Card className="p-5 sm:p-6">
+                        <div className="relative z-10 space-y-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/8">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center text-brand-primary shrink-0">
+                                        <Clock size={15} />
+                                    </div>
+                                    <h3 className="text-sm font-display font-bold text-text-app">
+                                        Solve Timeline
+                                    </h3>
+                                </div>
+                                <span className="text-[10px] font-mono font-semibold text-muted-app bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full">
+                                    Minutes into contest
+                                </span>
+                            </div>
+
+                            {contestSubmissions.length > 0 ? (
+                                <div className="space-y-5">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                                        {analysis?.paceData.map((item) => (
                                             <div
-                                                key={sub.id}
-                                                className="flex items-center justify-between p-3 rounded-xl bg-white/3 border border-white/5 hover:bg-white/5 transition-all gap-4"
+                                                key={item.problem}
+                                                className={cn(
+                                                    "p-3.5 rounded-xl border transition-colors flex flex-col justify-between gap-3",
+                                                    item.solved
+                                                        ? "bg-emerald-500/5 border-emerald-500/20"
+                                                        : "bg-rose-500/5 border-rose-500/20",
+                                                )}
                                             >
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <span className="text-[10px] font-mono font-bold text-muted-app/40 shrink-0">
-                                                        #{i + 1}
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-mono font-bold text-text-app bg-white/6 border border-white/10 px-2 py-0.5 rounded-md">
+                                                        {item.problem}
                                                     </span>
-                                                    <div className="min-w-0">
-                                                        <p className="text-xs font-bold text-text-app truncate">
-                                                            Problem{" "}
-                                                            {sub.problem.index}{" "}
-                                                            - {sub.problem.name}
-                                                        </p>
-                                                        <p className="text-[9px] font-mono text-muted-app truncate">
-                                                            {
-                                                                sub.programmingLanguage
-                                                            }{" "}
-                                                            |{" "}
-                                                            {
-                                                                sub.timeConsumedMillis
-                                                            }
-                                                            ms
-                                                        </p>
-                                                    </div>
+                                                    {item.solved ? (
+                                                        <CheckCircle2
+                                                            size={14}
+                                                            className="text-emerald-400 shrink-0"
+                                                        />
+                                                    ) : (
+                                                        <XCircle
+                                                            size={14}
+                                                            className="text-rose-400 shrink-0"
+                                                        />
+                                                    )}
                                                 </div>
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    <div
-                                                        className={cn(
-                                                            "w-1.5 h-1.5 rounded-full",
-                                                            sub.verdict === "OK"
-                                                                ? "bg-emerald-500"
-                                                                : "bg-red-500",
-                                                        )}
-                                                    />
-                                                    <span
-                                                        className={cn(
-                                                            "text-[9px] font-black uppercase tracking-wider",
-                                                            sub.verdict === "OK"
-                                                                ? "text-emerald-400"
-                                                                : "text-red-400",
-                                                        )}
-                                                    >
-                                                        {sub.verdict === "OK"
-                                                            ? "Accepted"
-                                                            : "Failed"}
-                                                    </span>
+
+                                                <div>
+                                                    {item.solved ? (
+                                                        <>
+                                                            <p className="text-[10px] text-muted-app/75">
+                                                                Solved at
+                                                            </p>
+                                                            <p className="text-lg font-display font-bold text-emerald-400 kpi-value leading-tight">
+                                                                {item.solveTime}m
+                                                            </p>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <p className="text-[10px] text-muted-app/75">
+                                                                Status
+                                                            </p>
+                                                            <p className="text-sm font-semibold text-rose-400 leading-tight">
+                                                                Unsolved
+                                                            </p>
+                                                        </>
+                                                    )}
+                                                    <p className="text-[11px] text-muted-app mt-1 kpi-value">
+                                                        {item.attempts}{" "}
+                                                        {item.attempts === 1
+                                                            ? "try"
+                                                            : "tries"}
+                                                    </p>
                                                 </div>
                                             </div>
                                         ))}
                                     </div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="py-12 text-center opacity-40">
-                                <Clock
-                                    size={28}
-                                    className="mx-auto mb-2 text-muted-app"
-                                />
-                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-app">
-                                    No Active Submissions Found
-                                </p>
-                            </div>
-                        )}
-                    </Card>
 
-                    {/* Peer Comparison / Rank Trajectory */}
-                    <Card className="p-6 space-y-6">
-                        <div className="flex items-center justify-between pb-4 border-b border-white/5">
-                            <div className="flex items-center gap-2">
-                                <BarChart3
-                                    size={16}
-                                    className="text-brand-secondary"
-                                />
-                                <h3 className="text-xs uppercase font-black tracking-widest text-text-app">
-                                    Contest Rank Trajectory
-                                </h3>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="p-4 rounded-2xl bg-white/2 border border-white/5 space-y-1">
-                                <p className="text-[8px] uppercase tracking-wider font-black text-muted-app">
-                                    Your Standings Rank
-                                </p>
-                                <p className="text-2xl font-black text-text-app font-mono">
-                                    #{activeContest.rank}
-                                </p>
-                                <p className="text-[10px] text-muted-app leading-normal">
-                                    Ranked in top{" "}
-                                    {Math.max(
-                                        1,
-                                        Math.round(
-                                            (activeContest.rank / 10000) * 100,
-                                        ),
-                                    )}
-                                    % of participants.
-                                </p>
-                            </div>
-                            <div className="p-4 rounded-2xl bg-white/2 border border-white/5 space-y-1">
-                                <p className="text-[8px] uppercase tracking-wider font-black text-muted-app">
-                                    Relative Performance
-                                </p>
-                                <p className="text-2xl font-black text-brand-primary font-mono">
-                                    {activeContest.newRating -
-                                        activeContest.oldRating >
-                                    0
-                                        ? "Optimal"
-                                        : "Stable"}
-                                </p>
-                                <p className="text-[10px] text-muted-app leading-normal">
-                                    Your rating changed by{" "}
-                                    {activeContest.newRating -
-                                        activeContest.oldRating >
-                                    0
-                                        ? "+"
-                                        : ""}
-                                    {activeContest.newRating -
-                                        activeContest.oldRating}{" "}
-                                    points relative to pre-round level.
-                                </p>
-                            </div>
-                            <div className="p-4 rounded-2xl bg-white/2 border border-white/5 space-y-1">
-                                <p className="text-[8px] uppercase tracking-wider font-black text-muted-app">
-                                    Round Rating Leverage
-                                </p>
-                                <p className="text-2xl font-black text-brand-secondary font-mono">
-                                    {Math.abs(
-                                        activeContest.newRating -
-                                            activeContest.oldRating,
-                                    )}{" "}
-                                    RP
-                                </p>
-                                <p className="text-[10px] text-muted-app leading-normal">
-                                    Leveraged maximum delta potential in the
-                                    competitive pool.
-                                </p>
-                            </div>
-                        </div>
-                    </Card>
-
-                    {/* What to Upsolve (Upsolve Calibration) */}
-                    <Card className="p-6 space-y-6 bg-linear-to-b from-brand-secondary/3 to-transparent border border-white/10">
-                        <div className="flex items-center gap-2 pb-4 border-b border-white/5">
-                            <Award size={16} className="text-brand-secondary" />
-                            <h3 className="text-xs uppercase font-black tracking-widest text-text-app">
-                                Upsolve Calibration (Next Achievements)
-                            </h3>
-                        </div>
-
-                        {upsolveProblems.length > 0 ? (
-                            <div className="space-y-4">
-                                <p className="text-[11px] text-muted-app max-w-xl font-medium">
-                                    These problems from this round were left
-                                    unsolved. Capitalize on them now to solidify
-                                    weak segments and claim your training edge!
-                                </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                    {upsolveProblems.slice(0, 6).map((p) => (
-                                        <a
-                                            key={p.index}
-                                            href={`https://codeforces.com/contest/${p.contestId}/problem/${p.index}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="block group"
-                                        >
-                                            <div className="p-4 rounded-xl bg-white/4 border border-white/5 hover:border-brand-secondary/40 hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between h-full">
-                                                <div className="space-y-2">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-[9px] font-black text-brand-secondary uppercase tracking-widest">
-                                                            {p.rating
-                                                                ? `${p.rating} RATED`
-                                                                : "UNRATED"}
-                                                        </span>
-                                                        <ArrowUpRight
-                                                            size={12}
-                                                            className="text-muted-app group-hover:text-brand-secondary transition-colors"
-                                                        />
-                                                    </div>
-                                                    <h4 className="text-xs font-bold text-text-app group-hover:text-brand-secondary transition-colors truncate">
-                                                        Problem {p.index} -{" "}
-                                                        {p.name}
-                                                    </h4>
-                                                </div>
-
-                                                <div className="flex flex-wrap gap-1 mt-4 pt-3 border-t border-white/5">
-                                                    {p.tags
-                                                        .slice(0, 2)
-                                                        .map((tag) => (
-                                                            <span
-                                                                key={tag}
-                                                                className="text-[8px] bg-white/5 text-muted-app px-2 py-0.5 rounded-full font-bold"
-                                                            >
-                                                                #{tag}
+                                    {/* Submissions list */}
+                                    <div className="space-y-2.5 pt-4 border-t border-white/8">
+                                        <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-muted-app/75">
+                                            Submissions
+                                        </p>
+                                        <div className="max-h-64 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                                            {contestSubmissions.map(
+                                                (sub, i) => (
+                                                    <div
+                                                        key={sub.id}
+                                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-white/3 border border-white/8 hover:bg-white/5 transition-colors"
+                                                    >
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <span className="text-[11px] font-mono text-muted-app/55 shrink-0 kpi-value">
+                                                                #{i + 1}
                                                             </span>
-                                                        ))}
-                                                </div>
-                                            </div>
-                                        </a>
-                                    ))}
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs sm:text-[13px] font-semibold text-text-app truncate">
+                                                                    {sub.problem.index}.{" "}
+                                                                    {sub.problem.name}
+                                                                </p>
+                                                                <p className="text-[11px] font-mono text-muted-app/75 truncate">
+                                                                    {sub.programmingLanguage}{" "}
+                                                                    ·{" "}
+                                                                    {sub.timeConsumedMillis}
+                                                                    ms
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <span
+                                                            className={cn(
+                                                                "self-start sm:self-auto inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold shrink-0",
+                                                                sub.verdict ===
+                                                                    "OK"
+                                                                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                                                                    : "bg-rose-500/10 border-rose-500/20 text-rose-400",
+                                                            )}
+                                                        >
+                                                            <span
+                                                                className={cn(
+                                                                    "w-1.5 h-1.5 rounded-full",
+                                                                    sub.verdict ===
+                                                                        "OK"
+                                                                        ? "bg-emerald-400"
+                                                                        : "bg-rose-400",
+                                                                )}
+                                                            />
+                                                            {sub.verdict === "OK"
+                                                                ? "Accepted"
+                                                                : sub.verdict.replace(
+                                                                      /_/g,
+                                                                      " ",
+                                                                  )}
+                                                        </span>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
+                            ) : (
+                                <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 py-12 px-4 text-center">
+                                    <Clock
+                                        size={24}
+                                        className="mx-auto mb-2 text-muted-app/45"
+                                    />
+                                    <p className="text-sm font-medium text-text-app">
+                                        No recorded submissions for this round
+                                    </p>
+                                    <p className="text-xs text-muted-app/75 mt-1">
+                                        Codeforces may not include older
+                                        submissions in the current fetch window.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </Card>
+
+                    {/* Row 4: Problems to Upsolve */}
+                    <Card className="p-5 sm:p-6">
+                        <div className="relative z-10 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/8">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-lg bg-brand-secondary/10 border border-brand-secondary/20 flex items-center justify-center text-brand-secondary shrink-0">
+                                        <Award size={15} />
+                                    </div>
+                                    <h3 className="text-sm font-display font-bold text-text-app">
+                                        Problems to Upsolve
+                                    </h3>
+                                </div>
+                                {upsolveProblems.length > 0 && (
+                                    <span className="text-[10px] font-mono font-semibold text-muted-app bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full kpi-value">
+                                        {upsolveProblems.length} left
+                                    </span>
+                                )}
                             </div>
-                        ) : (
-                            <div className="py-8 text-center opacity-40">
-                                <CheckCircle2
-                                    size={32}
-                                    className="mx-auto mb-2 text-emerald-400"
-                                />
-                                <p className="text-[10px] font-black uppercase tracking-widest text-text-app">
-                                    Round Fully Solved!
-                                </p>
-                                <p className="text-[9px] text-muted-app mt-1">
-                                    You solved every problem in this round.
-                                    Unbelievable performance!
-                                </p>
-                            </div>
-                        )}
+
+                            {contestProblemsInProblemset.length === 0 ? (
+                                <div className="rounded-2xl border border-dashed border-white/10 bg-white/2 py-10 px-4 text-center">
+                                    <p className="text-xs font-medium text-muted-app">
+                                        Problem list is still loading or
+                                        unavailable for this round.
+                                    </p>
+                                </div>
+                            ) : upsolveProblems.length > 0 ? (
+                                <div className="space-y-4">
+                                    <p className="text-xs text-muted-app max-w-2xl leading-relaxed">
+                                        Problems from this round you
+                                        haven&apos;t solved yet — ranked easiest
+                                        to hardest.
+                                    </p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        {upsolveProblems.slice(0, 6).map((p) => (
+                                            <a
+                                                key={p.index}
+                                                href={`https://codeforces.com/contest/${p.contestId}/problem/${p.index}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="block group min-w-0"
+                                            >
+                                                <div className="p-4 rounded-xl bg-white/3 border border-white/8 hover:border-brand-secondary/35 hover:bg-white/6 transition-all duration-200 flex flex-col justify-between h-full gap-3">
+                                                    <div className="space-y-1.5 min-w-0">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-secondary/10 border border-brand-secondary/20 text-[10px] font-mono font-semibold text-brand-secondary kpi-value">
+                                                                {p.rating
+                                                                    ? p.rating
+                                                                    : "Unrated"}
+                                                            </span>
+                                                            <ArrowUpRight
+                                                                size={13}
+                                                                className="text-muted-app/50 group-hover:text-brand-secondary transition-colors shrink-0"
+                                                            />
+                                                        </div>
+                                                        <h4 className="text-[13px] font-semibold text-text-app group-hover:text-brand-secondary transition-colors wrap-break-word whitespace-normal leading-snug">
+                                                            {p.index}. {p.name}
+                                                        </h4>
+                                                    </div>
+
+                                                    {p.tags.length > 0 && (
+                                                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/6">
+                                                            {p.tags
+                                                                .slice(0, 2)
+                                                                .map((tag) => (
+                                                                    <span
+                                                                        key={tag}
+                                                                        className="text-[10px] bg-white/5 border border-white/8 text-muted-app/85 px-2 py-0.5 rounded-md font-medium"
+                                                                    >
+                                                                        {tag}
+                                                                    </span>
+                                                                ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </a>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="rounded-2xl border border-dashed border-emerald-500/25 bg-emerald-500/5 py-10 px-4 text-center">
+                                    <CheckCircle2
+                                        size={28}
+                                        className="mx-auto mb-2 text-emerald-400"
+                                    />
+                                    <p className="text-sm font-semibold text-text-app">
+                                        Every problem solved!
+                                    </p>
+                                    <p className="text-xs text-muted-app mt-1">
+                                        You cleared all problems in this
+                                        contest.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </Card>
                 </div>
             )}
