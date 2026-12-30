@@ -541,9 +541,9 @@ export function Dashboard() {
     const [activeTab, setActiveTabState] = useState<DashboardTab>(() =>
         urlTab && VALID_TABS.includes(urlTab) ? urlTab : "overview",
     );
-    const [socialSubTab, setSocialSubTab] = useState<"cards" | "stream">(
-        "cards",
-    );
+    const [socialSubTab, setSocialSubTab] = useState<
+        "cards" | "stream" | "friends"
+    >("cards");
     const [activeAiTool, setActiveAiToolState] = useState<
         "roadmap" | "chat" | "weakness"
     >(() => (urlTool && VALID_AI_TOOLS.includes(urlTool) ? urlTool : "chat"));
