@@ -37,10 +37,16 @@ const Leaderboards = lazy(() =>
 function Navbar() {
     const location = useLocation();
     const isActive = (path: string) => location.pathname === path;
+    const isDashboard = location.pathname.startsWith("/dashboard");
     const { theme, toggleTheme } = useTheme();
 
     return (
-        <div className="fixed bottom-5 md:bottom-auto md:top-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[calc(100%-1.5rem)]">
+        <div
+            className={cn(
+                "fixed bottom-5 md:bottom-auto md:top-6 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[calc(100%-1.5rem)]",
+                isDashboard && "md:hidden",
+            )}
+        >
             <nav className="nav-pill flex items-center gap-1 p-1.5 rounded-full">
                 <NavLink
                     to="/"

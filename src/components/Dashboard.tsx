@@ -27,7 +27,11 @@ import {
     X,
     AlertTriangle,
     Activity,
+    Sun,
+    Moon,
+    Check,
 } from "lucide-react";
+import { useTheme } from "../contexts/ThemeContext";
 import { format } from "date-fns";
 import { CodeforcesService } from "../services/codeforces";
 import { Button } from "./ui/Button";
@@ -115,6 +119,8 @@ export function Dashboard() {
     const [selectedSubmission, setSelectedSubmission] =
         useState<Submission | null>(null);
     const [copied, setCopied] = useState(false);
+    const [avatarFailed, setAvatarFailed] = useState(false);
+    const { theme, toggleTheme } = useTheme();
     const [aiInsights, setAiInsights] = useState<AIInsight[]>([]);
     const [loadingInsights, setLoadingInsights] = useState(false);
     const [isOfflineMode, setIsOfflineMode] = useState(false);
@@ -129,6 +135,7 @@ export function Dashboard() {
     const [languageFilter, setLanguageFilter] = useState("ALL");
 
     useEffect(() => {
+        setAvatarFailed(false);
         if (handle) {
             loadData(handle);
             saveToRecent(handle);
@@ -692,75 +699,120 @@ export function Dashboard() {
 
             {/* Main Content Area */}
             <SidebarInset>
-                <header className="sticky top-0 z-40 bg-bg-app/80 backdrop-blur-xl border-b border-white/8 px-3 sm:px-4 md:px-8 py-3 md:py-4">
-                    <div className="flex items-center justify-between gap-2 sm:gap-3 max-w-7xl mx-auto">
-                        <div className="flex items-center gap-2.5 md:gap-3.5">
+                <header className="sticky top-0 z-40 h-16 bg-bg-app/80 backdrop-blur-2xl border-b border-white/8 px-3 sm:px-5 md:px-6 flex items-center">
+                    <div className="flex items-center justify-between gap-3 w-full max-w-7xl mx-auto">
+                        {/* Left: Sidebar toggle + compact profile chip */}
+                        <div className="flex items-center gap-2.5 min-w-0">
                             <SidebarTrigger />
                             <button
                                 onClick={() =>
                                     setIsMobileMenuOpen(!isMobileMenuOpen)
                                 }
-                                className="md:hidden p-2 rounded-xl text-muted-app hover:text-text-app hover:bg-white/10 transition-all"
+                                className="md:hidden p-2 rounded-lg border border-white/8 bg-white/4 text-muted-app hover:text-text-app hover:bg-white/10 transition-colors cursor-pointer"
                                 aria-label="Open menu"
                             >
-                                <Menu size={20} />
+                                <Menu size={18} />
                             </button>
-                            {/* User Profile Pill */}
+
+                            <div className="hidden md:block h-5 w-px bg-white/10 mx-0.5" />
+
                             <button
                                 onClick={() => setIsProfileModalOpen(true)}
-                                className="group flex items-center gap-2 sm:gap-3 rounded-full bg-white/5 border border-white/10 px-1.5 py-1.5 pr-4 transition-all duration-300 hover:bg-white/10 hover:border-brand-primary/30 hover:shadow-[0_0_15px_rgba(var(--brand-primary),0.15)]"
+                                className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors duration-200 hover:bg-white/6 min-w-0 cursor-pointer"
                             >
-                                <div className="relative">
-                                    <img
-                                        src={user.avatar}
-                                        className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-white/10 object-cover shadow-sm transition-transform duration-300 group-hover:scale-105"
-                                        alt="User avatar"
-                                    />
-                                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-bg-app shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
+                                <div className="relative shrink-0">
+                                    {user.avatar && !avatarFailed ? (
+                                        <img
+                                            src={user.avatar}
+                                            onError={() => setAvatarFailed(true)}
+                                            className="w-8 h-8 rounded-full border border-white/15 object-cover"
+                                            alt={user.handle}
+                                        />
+                                    ) : (
+                                        <div className="w-8 h-8 rounded-full border border-white/15 bg-linear-to-br from-brand-primary/35 to-brand-secondary/35 flex items-center justify-center text-[11px] font-bold uppercase text-text-app">
+                                            {user.handle.slice(0, 2)}
+                                        </div>
+                                    )}
+                                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-bg-app" />
                                 </div>
-                                <div className="min-w-0 text-left max-w-22.5 sm:max-w-37.5">
-                                    <p className="text-xs sm:text-sm font-bold text-text-app leading-tight truncate group-hover:text-brand-primary transition-colors">
-                                        {user.handle}
-                                    </p>
-                                    <p className="text-[9px] font-mono uppercase tracking-widest text-muted-app">
+                                <div className="min-w-0 text-left">
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-sm font-semibold text-text-app leading-none truncate group-hover:text-brand-primary transition-colors">
+                                            {user.handle}
+                                        </p>
+                                        {user.rating !== undefined && (
+                                            <span className="hidden sm:inline-flex text-[10px] font-mono font-semibold text-muted-app px-1.5 py-0.5 rounded-md bg-white/5 border border-white/8 leading-none tabular-nums">
+                                                {user.rating}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-[10px] font-mono uppercase tracking-wider text-muted-app/80 truncate mt-1 leading-none">
                                         {user.rank || "Unranked"}
                                     </p>
                                 </div>
                             </button>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <div className="hidden sm:flex items-center gap-2 mr-2">
-                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                <span className="text-[9px] font-mono font-bold uppercase tracking-[0.15em] text-emerald-500/80">
-                                    Live Sync
+                        {/* Center: Clean inline navigation (desktop only, replaces overlapping floating dock) */}
+                        <nav
+                            aria-label="Global navigation"
+                            className="hidden lg:flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/4 backdrop-blur-md"
+                        >
+                            {[
+                                { to: "/", label: "Search", icon: Search },
+                                { to: "/leaderboards", label: "Elite", icon: Trophy },
+                                { to: "/compare", label: "Compare", icon: Users },
+                            ].map(({ to, label, icon: NavIcon }) => (
+                                <Link
+                                    key={to}
+                                    to={to}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-muted-app hover:text-text-app hover:bg-white/8 transition-colors"
+                                >
+                                    <NavIcon size={13} />
+                                    <span>{label}</span>
+                                </Link>
+                            ))}
+                        </nav>
+
+                        {/* Right: Live status pill + grouped action toolbar */}
+                        <div className="flex items-center gap-2 shrink-0">
+                            <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/10">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-400 leading-none">
+                                    Live
                                 </span>
                             </div>
 
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="rounded-xl p-2 text-muted-app border border-white/5 hover:bg-white/10 hover:text-text-app hover:border-white/10 transition-all"
-                                onClick={handleShare}
-                                title="Share Dashboard"
-                            >
-                                {copied ? (
-                                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-brand-primary">
-                                        Copied
-                                    </span>
-                                ) : (
-                                    <Share2 size={16} />
-                                )}
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="rounded-xl p-2 text-muted-app border border-white/5 hover:bg-white/10 hover:text-text-app hover:border-white/10 transition-all"
-                                onClick={exportSubmissionsToCSV}
-                                title="Export CSV"
-                            >
-                                <Download size={16} />
-                            </Button>
+                            <div className="flex items-center gap-0.5 p-1 rounded-xl border border-white/10 bg-white/4">
+                                <button
+                                    onClick={toggleTheme}
+                                    className="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-app hover:text-text-app hover:bg-white/8 transition-colors cursor-pointer"
+                                    aria-label="Toggle theme"
+                                    title={theme === "light" ? "Dark mode" : "Light mode"}
+                                >
+                                    {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                                </button>
+                                <button
+                                    onClick={handleShare}
+                                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-app hover:text-text-app hover:bg-white/8 transition-colors cursor-pointer"
+                                    aria-label="Share Dashboard"
+                                    title="Share Dashboard"
+                                >
+                                    {copied ? (
+                                        <Check size={15} className="text-emerald-400" />
+                                    ) : (
+                                        <Share2 size={15} />
+                                    )}
+                                </button>
+                                <button
+                                    onClick={exportSubmissionsToCSV}
+                                    className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-app hover:text-text-app hover:bg-white/8 transition-colors cursor-pointer"
+                                    aria-label="Export CSV"
+                                    title="Export CSV"
+                                >
+                                    <Download size={15} />
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </header>
